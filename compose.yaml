@@ -1,0 +1,60 @@
+# Torneo BT3: sitio público + panel de administración.
+#
+# - web: sitio público (Astro). Arranca con BT3_SIN_PANEL=1, así que nunca sirve el panel
+#   aunque alguien falsee la cabecera Host. Tu proxy inverso de bt3.alejoide.com apunta aquí.
+# - panel: la misma imagen, con el panel habilitado solo para los hosts de BT3_HOSTS_ADMIN.
+#   Se publica únicamente en la IP de NetBird del servidor.
+# - api (FastAPI) no publica puertos: solo la ven web y panel por la red interna. Es la única
+#   dueña del volumen con la base SQLite, las imágenes y los respaldos.
+#
+# Variables en .env (ver .env.ejemplo).
+name: torneo-bt3
+
+x-web: &web
+  build:
+    context: .
+    dockerfile: apps/web/Dockerfile
+  image: torneo-bt3-web
+  restart: unless-stopped
+  depends_on:
+    api:
+      condition: service_healthy
+  networks:
+    - interna
+
+services:
+  api:
+    build: ./apps/api
+    image: torneo-bt3-api
+    restart: unless-stopped
+    environment:
+      BT3_HOSTS_ADMIN: ${BT3_HOSTS_ADMIN:?Define BT3_HOSTS_ADMIN (host:puerto del panel por NetBird)}
+      BT3_URL_PUBLICA: ${BT3_URL_PUBLICA:-https://bt3.alejoide.com}
+      BT3_SEMBRAR_EJEMPLO: ${BT3_SEMBRAR_EJEMPLO:-0}
+      BT3_HORAS_SESION: ${BT3_HORAS_SESION:-168}
+    volumes:
+      - datos:/data
+    networks:
+      - interna
+
+  web:
+    <<: *web
+    environment:
+      BT3_API_URL: http://api:8000
+      BT3_SIN_PANEL: "1"
+    ports:
+      - "${BT3_PUBLICO:-127.0.0.1:4321}:4321"
+
+  panel:
+    <<: *web
+    environment:
+      BT3_API_URL: http://api:8000
+      BT3_HOSTS_ADMIN: ${BT3_HOSTS_ADMIN:?Define BT3_HOSTS_ADMIN}
+    ports:
+      - "${BT3_ADMIN:-127.0.0.1:4322}:4321"
+
+volumes:
+  datos:
+
+networks:
+  interna:

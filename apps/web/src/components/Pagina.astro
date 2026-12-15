@@ -1,0 +1,39 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Header from "./Header.astro";
+import Footer from "./Footer.astro";
+import type { Sitio } from "../lib/tipos";
+
+interface Props {
+  titulo: string;
+  descripcion: string;
+  sitio: Sitio;
+  noindex?: boolean;
+}
+
+const { titulo, descripcion, sitio, noindex } = Astro.props;
+const enlaces: [string, string][] = [
+  ["/", "Torneo actual"],
+  ["/torneos", "Historial"],
+  ["/salon", "Salón de la fama"],
+];
+---
+
+<Layout titulo={`${titulo} · ${sitio.nombre}`} descripcion={descripcion} noindex={noindex}>
+  <Header marca={sitio.marca} enlaces={enlaces} />
+  <main class="pagina">
+    <slot />
+  </main>
+  <Footer sitio={sitio} nota={sitio.descripcion} />
+</Layout>
+
+<script>
+  import "../scripts/nav";
+</script>
+
+<style>
+  .pagina {
+    min-height: 70vh;
+    padding-top: var(--header);
+  }
+</style>

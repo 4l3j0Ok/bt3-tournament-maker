@@ -1,0 +1,542 @@
+{
+ "grupos": [
+  {
+   "nombre": "A",
+   "completo": true,
+   "filas": [
+    {
+     "id": "zenkai",
+     "pos": 1,
+     "pj": 3,
+     "g": 3,
+     "p": 0,
+     "jf": 6,
+     "jc": 3,
+     "dj": 3,
+     "pts": 9
+    },
+    {
+     "id": "kaioken",
+     "pos": 2,
+     "pj": 3,
+     "g": 2,
+     "p": 1,
+     "jf": 5,
+     "jc": 3,
+     "dj": 2,
+     "pts": 6
+    },
+    {
+     "id": "saibaman",
+     "pos": 3,
+     "pj": 3,
+     "g": 1,
+     "p": 2,
+     "jf": 4,
+     "jc": 5,
+     "dj": -1,
+     "pts": 3
+    },
+    {
+     "id": "nimbus",
+     "pos": 4,
+     "pj": 3,
+     "g": 0,
+     "p": 3,
+     "jf": 2,
+     "jc": 6,
+     "dj": -4,
+     "pts": 0
+    }
+   ]
+  },
+  {
+   "nombre": "B",
+   "completo": true,
+   "filas": [
+    {
+     "id": "senzu",
+     "pos": 1,
+     "pj": 3,
+     "g": 3,
+     "p": 0,
+     "jf": 6,
+     "jc": 2,
+     "dj": 4,
+     "pts": 9
+    },
+    {
+     "id": "namek",
+     "pos": 2,
+     "pj": 3,
+     "g": 2,
+     "p": 1,
+     "jf": 5,
+     "jc": 3,
+     "dj": 2,
+     "pts": 6
+    },
+    {
+     "id": "capsula",
+     "pos": 3,
+     "pj": 3,
+     "g": 1,
+     "p": 2,
+     "jf": 4,
+     "jc": 5,
+     "dj": -1,
+     "pts": 3
+    },
+    {
+     "id": "shenlong",
+     "pos": 4,
+     "pj": 3,
+     "g": 0,
+     "p": 3,
+     "jf": 1,
+     "jc": 6,
+     "dj": -5,
+     "pts": 0
+    }
+   ]
+  },
+  {
+   "nombre": "C",
+   "completo": true,
+   "filas": [
+    {
+     "id": "roshi",
+     "pos": 1,
+     "pj": 3,
+     "g": 3,
+     "p": 0,
+     "jf": 6,
+     "jc": 1,
+     "dj": 5,
+     "pts": 9
+    },
+    {
+     "id": "dende",
+     "pos": 2,
+     "pj": 3,
+     "g": 2,
+     "p": 1,
+     "jf": 4,
+     "jc": 3,
+     "dj": 1,
+     "pts": 6
+    },
+    {
+     "id": "radar",
+     "pos": 3,
+     "pj": 3,
+     "g": 1,
+     "p": 2,
+     "jf": 3,
+     "jc": 4,
+     "dj": -1,
+     "pts": 3
+    },
+    {
+     "id": "yajirobe",
+     "pos": 4,
+     "pj": 3,
+     "g": 0,
+     "p": 3,
+     "jf": 1,
+     "jc": 6,
+     "dj": -5,
+     "pts": 0
+    }
+   ]
+  },
+  {
+   "nombre": "D",
+   "completo": true,
+   "filas": [
+    {
+     "id": "ginyu",
+     "pos": 1,
+     "pj": 3,
+     "g": 3,
+     "p": 0,
+     "jf": 6,
+     "jc": 2,
+     "dj": 4,
+     "pts": 9
+    },
+    {
+     "id": "kame",
+     "pos": 2,
+     "pj": 3,
+     "g": 2,
+     "p": 1,
+     "jf": 5,
+     "jc": 3,
+     "dj": 2,
+     "pts": 6
+    },
+    {
+     "id": "genki",
+     "pos": 3,
+     "pj": 3,
+     "g": 1,
+     "p": 2,
+     "jf": 2,
+     "jc": 5,
+     "dj": -3,
+     "pts": 3
+    },
+    {
+     "id": "sayan",
+     "pos": 4,
+     "pj": 3,
+     "g": 0,
+     "p": 3,
+     "jf": 3,
+     "jc": 6,
+     "dj": -3,
+     "pts": 0
+    }
+   ]
+  }
+ ],
+ "semillas": [
+  "roshi",
+  "ginyu",
+  "senzu",
+  "zenkai",
+  "kaioken",
+  "kame",
+  "namek",
+  "dende",
+  "capsula",
+  "saibaman",
+  "radar",
+  "genki",
+  "sayan",
+  "nimbus",
+  "shenlong",
+  "yajirobe"
+ ],
+ "rondas": [
+  {
+   "id": "octavos",
+   "partidos": [
+    {
+     "id": "octavos-1",
+     "a": "roshi",
+     "b": "yajirobe",
+     "sa": 1,
+     "sb": 16,
+     "pa": 0,
+     "pb": 2,
+     "ganador": "yajirobe",
+     "mejorDe": 3
+    },
+    {
+     "id": "octavos-2",
+     "a": "dende",
+     "b": "capsula",
+     "sa": 8,
+     "sb": 9,
+     "pa": 2,
+     "pb": 0,
+     "ganador": "dende",
+     "mejorDe": 3
+    },
+    {
+     "id": "octavos-3",
+     "a": "kaioken",
+     "b": "genki",
+     "sa": 5,
+     "sb": 12,
+     "pa": 0,
+     "pb": 2,
+     "ganador": "genki",
+     "mejorDe": 3
+    },
+    {
+     "id": "octavos-4",
+     "a": "zenkai",
+     "b": "sayan",
+     "sa": 4,
+     "sb": 13,
+     "pa": 2,
+     "pb": 1,
+     "ganador": "zenkai",
+     "mejorDe": 3
+    },
+    {
+     "id": "octavos-5",
+     "a": "senzu",
+     "b": "nimbus",
+     "sa": 3,
+     "sb": 14,
+     "pa": 2,
+     "pb": 0,
+     "ganador": "senzu",
+     "mejorDe": 3
+    },
+    {
+     "id": "octavos-6",
+     "a": "kame",
+     "b": "radar",
+     "sa": 6,
+     "sb": 11,
+     "pa": 2,
+     "pb": 0,
+     "ganador": "kame",
+     "mejorDe": 3
+    },
+    {
+     "id": "octavos-7",
+     "a": "namek",
+     "b": "saibaman",
+     "sa": 7,
+     "sb": 10,
+     "pa": null,
+     "pb": null,
+     "ganador": null,
+     "mejorDe": 3
+    },
+    {
+     "id": "octavos-8",
+     "a": "ginyu",
+     "b": "shenlong",
+     "sa": 2,
+     "sb": 15,
+     "pa": null,
+     "pb": null,
+     "ganador": null,
+     "mejorDe": 3
+    }
+   ]
+  },
+  {
+   "id": "cuartos",
+   "partidos": [
+    {
+     "id": "cuartos-1",
+     "a": "yajirobe",
+     "b": "dende",
+     "sa": 16,
+     "sb": 8,
+     "pa": 1,
+     "pb": 2,
+     "ganador": "dende",
+     "mejorDe": 3
+    },
+    {
+     "id": "cuartos-2",
+     "a": "genki",
+     "b": "zenkai",
+     "sa": 12,
+     "sb": 4,
+     "pa": null,
+     "pb": null,
+     "ganador": null,
+     "mejorDe": 3
+    },
+    {
+     "id": "cuartos-3",
+     "a": "senzu",
+     "b": "kame",
+     "sa": 3,
+     "sb": 6,
+     "pa": null,
+     "pb": null,
+     "ganador": null,
+     "mejorDe": 3
+    },
+    {
+     "id": "cuartos-4",
+     "a": null,
+     "b": null,
+     "sa": null,
+     "sb": null,
+     "pa": null,
+     "pb": null,
+     "ganador": null,
+     "mejorDe": 3
+    }
+   ]
+  },
+  {
+   "id": "semifinal",
+   "partidos": [
+    {
+     "id": "semifinal-1",
+     "a": "dende",
+     "b": null,
+     "sa": 8,
+     "sb": null,
+     "pa": null,
+     "pb": null,
+     "ganador": null,
+     "mejorDe": 3
+    },
+    {
+     "id": "semifinal-2",
+     "a": null,
+     "b": null,
+     "sa": null,
+     "sb": null,
+     "pa": null,
+     "pb": null,
+     "ganador": null,
+     "mejorDe": 3
+    }
+   ]
+  },
+  {
+   "id": "final",
+   "partidos": [
+    {
+     "id": "final",
+     "a": null,
+     "b": null,
+     "sa": null,
+     "sb": null,
+     "pa": null,
+     "pb": null,
+     "ganador": null,
+     "mejorDe": 5
+    }
+   ]
+  }
+ ],
+ "campeon": null,
+ "jugados": 31,
+ "totalPartidos": 39,
+ "fichas": {
+  "zenkai": {
+   "g": 4,
+   "p": 0,
+   "estado": "En llaves",
+   "etapa": "llaves",
+   "semilla": 4,
+   "posGrupo": 1
+  },
+  "kaioken": {
+   "g": 2,
+   "p": 2,
+   "estado": "Eliminado · Octavos de final",
+   "etapa": "eliminado",
+   "semilla": 5,
+   "posGrupo": 2
+  },
+  "nimbus": {
+   "g": 0,
+   "p": 4,
+   "estado": "Eliminado · Octavos de final",
+   "etapa": "eliminado",
+   "semilla": 14,
+   "posGrupo": 4
+  },
+  "saibaman": {
+   "g": 1,
+   "p": 2,
+   "estado": "En llaves",
+   "etapa": "llaves",
+   "semilla": 10,
+   "posGrupo": 3
+  },
+  "senzu": {
+   "g": 4,
+   "p": 0,
+   "estado": "En llaves",
+   "etapa": "llaves",
+   "semilla": 3,
+   "posGrupo": 1
+  },
+  "namek": {
+   "g": 2,
+   "p": 1,
+   "estado": "En llaves",
+   "etapa": "llaves",
+   "semilla": 7,
+   "posGrupo": 2
+  },
+  "capsula": {
+   "g": 1,
+   "p": 3,
+   "estado": "Eliminado · Octavos de final",
+   "etapa": "eliminado",
+   "semilla": 9,
+   "posGrupo": 3
+  },
+  "shenlong": {
+   "g": 0,
+   "p": 3,
+   "estado": "En llaves",
+   "etapa": "llaves",
+   "semilla": 15,
+   "posGrupo": 4
+  },
+  "dende": {
+   "g": 4,
+   "p": 1,
+   "estado": "En llaves",
+   "etapa": "llaves",
+   "semilla": 8,
+   "posGrupo": 2
+  },
+  "roshi": {
+   "g": 3,
+   "p": 1,
+   "estado": "Eliminado · Octavos de final",
+   "etapa": "eliminado",
+   "semilla": 1,
+   "posGrupo": 1
+  },
+  "yajirobe": {
+   "g": 1,
+   "p": 4,
+   "estado": "Eliminado · Cuartos de final",
+   "etapa": "eliminado",
+   "semilla": 16,
+   "posGrupo": 4
+  },
+  "radar": {
+   "g": 1,
+   "p": 3,
+   "estado": "Eliminado · Octavos de final",
+   "etapa": "eliminado",
+   "semilla": 11,
+   "posGrupo": 3
+  },
+  "ginyu": {
+   "g": 3,
+   "p": 0,
+   "estado": "En llaves",
+   "etapa": "llaves",
+   "semilla": 2,
+   "posGrupo": 1
+  },
+  "kame": {
+   "g": 3,
+   "p": 1,
+   "estado": "En llaves",
+   "etapa": "llaves",
+   "semilla": 6,
+   "posGrupo": 2
+  },
+  "sayan": {
+   "g": 0,
+   "p": 4,
+   "estado": "Eliminado · Octavos de final",
+   "etapa": "eliminado",
+   "semilla": 13,
+   "posGrupo": 4
+  },
+  "genki": {
+   "g": 2,
+   "p": 2,
+   "estado": "En llaves",
+   "etapa": "llaves",
+   "semilla": 12,
+   "posGrupo": 3
+  }
+ }
+}

@@ -1,0 +1,42 @@
+---
+import { Font } from "astro:assets";
+import "../styles/global.css";
+
+interface Props {
+  titulo: string;
+  descripcion: string;
+  version?: string;
+  versionUrl?: string;
+  imagen?: string;
+  noindex?: boolean;
+}
+
+const { titulo, descripcion, version, versionUrl, imagen, noindex = false } = Astro.props;
+const imagenAbsoluta = imagen ? new URL(imagen, Astro.url).href : undefined;
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{titulo}</title>
+    <meta name="description" content={descripcion} />
+    <meta name="theme-color" content="#070a17" />
+    <meta property="og:title" content={titulo} />
+    <meta property="og:description" content={descripcion} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={Astro.url.href} />
+    {imagenAbsoluta && <meta property="og:image" content={imagenAbsoluta} />}
+    {imagenAbsoluta && <meta name="twitter:card" content="summary_large_image" />}
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {version && <meta name="torneo-version" content={version} />}
+    {versionUrl && <meta name="torneo-version-url" content={versionUrl} />}
+    <Font cssVariable="--font-display" preload />
+    <Font cssVariable="--font-body" preload />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

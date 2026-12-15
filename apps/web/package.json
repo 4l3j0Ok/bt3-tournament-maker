@@ -1,0 +1,33 @@
+{
+  "name": "web",
+  "type": "module",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro check && astro build",
+    "preview": "astro preview",
+    "astro": "astro",
+    "tipos": "mkdir -p .astro && uv run --directory ../api python -m app.cli openapi > .astro/openapi.json && openapi-typescript .astro/openapi.json --default-non-nullable false -o src/lib/api.d.ts"
+  },
+  "dependencies": {
+    "@astrojs/node": "^11.1.15",
+    "@astrojs/react": "^7.1.10",
+    "@dnd-kit/react": "^0.5.4",
+    "@tanstack/react-query": "^5.108.7",
+    "astro": "^7.4.14",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-easy-crop": "^6.2.5",
+    "react-router": "^8.5.4",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/node": "^24.19.4",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "openapi-typescript": "^7.13.0",
+    "typescript": "^6.0.3"
+  }
+}

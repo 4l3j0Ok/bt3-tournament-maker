@@ -1,0 +1,253 @@
+---
+import type { Partido, Vista } from "../lib/tipos";
+import { formatoFecha } from "../lib/util";
+import Avatar from "./Avatar.astro";
+
+interface Props {
+  v: Vista;
+}
+
+const { v } = Astro.props;
+const { e } = v;
+const torneo = e.torneo;
+const vivos = e.en_vivo.map(v.partido);
+const proximos = e.proximos.map(v.partido).filter((p) => !p.en_vivo).slice(0, 8);
+const recientes = e.recientes.slice(0, 8).map(v.partido);
+const ciudad = v.zona.split("/").pop()?.replaceAll("_", " ");
+const ics = `/api/public/torneos/${torneo.slug}/calendario.ics`;
+
+const lados = (partido: Partido) => [partido.a, partido.b];
+const marcador = (p: Partido): string => (p.estado === "wo" ? "W.O." : `${p.a.puntaje}–${p.b.puntaje}`);
+---
+
+<section class="section section--alt" id="combates">
+  <div class="container">
+    <header class="section__head">
+      <h2 class="section__title display">{torneo.textos.combates_titulo}</h2>
+      <p class="section__lead">
+        {torneo.textos.combates_intro ?? `Lo que viene y lo que ya se jugó. Las fechas se muestran en horario de ${ciudad}.`}
+        {" "}<a class="ics" href={ics}>Agregar a mi calendario</a>
+      </p>
+    </header>
+
+    {
+      vivos.length > 0 && (
+        <div class="vivos">
+          <h3 class="sub sub--vivo display">En vivo</h3>
+          <ul class="lista">
+            {vivos.map((partido) => (
+              <li class="cmb cmb--vivo">
+                <p class="cmb__meta">
+                  <span>{partido.etapa} · {partido.titulo}</span>
+                  <span class="cmb__live">● En vivo · al mejor de {partido.mejor_de}</span>
+                </p>
+                <div class="cmb__vs">
+                  {lados(partido).map((lado, i) => {
+                    const p = v.jug(lado.jugador);
+                    return (
+                      <>
+                        {i === 1 && <span class="cmb__vsx display">vs</span>}
+                        <button type="button" class:list={["cmb__jug", { "cmb__jug--der": i === 1 }]} data-open-player={lado.jugador}>
+                          <span class="cmb__av">{p && <Avatar nombre={p.nombre} tono={p.tono} foto={p.foto} size="0.42rem" />}</span>
+                          <span>{p?.nombre}</span>
+                        </button>
+                      </>
+                    );
+                  })}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )
+    }
+
+    <div class="cols">
+      <div>
+        <h3 class="sub display">Próximos combates</h3>
+        {
+          proximos.length === 0 ? (
+            <p class="vacio">
+              {e.por_programar.length > 0
+                ? `Hay ${e.por_programar.length} combate(s) listos para jugarse; falta que el organizador les ponga fecha.`
+                : "Todavía no hay combates programados."}
+            </p>
+          ) : (
+            <ul class="lista">
+              {proximos.map((partido) => (
+                <li class="cmb cmb--prox">
+                  <p class="cmb__meta">
+                    <span>{partido.etapa} · {partido.titulo}</span>
+                    <time datetime={partido.fecha ?? undefined}>{partido.fecha ? formatoFecha(partido.fecha, v.zona) : ""}</time>
+                  </p>
+                  <div class="cmb__vs">
+                    {lados(partido).map((lado, i) => {
+                      const p = v.jug(lado.jugador);
+                      return (
+                        <>
+                          {i === 1 && <span class="cmb__vsx display">vs</span>}
+                          <button type="button" class:list={["cmb__jug", { "cmb__jug--der": i === 1 }]} data-open-player={lado.jugador}>
+                            <span class="cmb__av">{p && <Avatar nombre={p.nombre} tono={p.tono} foto={p.foto} size="0.42rem" />}</span>
+                            <span>{p?.nombre}</span>
+                          </button>
+                        </>
+                      );
+                    })}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+        {proximos.length > 0 && e.por_programar.length > 0 && <p class="nota">Y {e.por_programar.length} combate(s) más por programar.</p>}
+      </div>
+
+      <div>
+        <h3 class="sub display">Últimos resultados</h3>
+        {
+          recientes.length === 0 ? (
+            <p class="vacio">Todavía no se jugó ningún combate.</p>
+          ) : (
+            <ul class="lista">
+              {recientes.map((partido) => (
+                <li class="cmb">
+                  <p class="cmb__meta">
+                    <span>{partido.etapa} · {partido.titulo}</span>
+                    <time datetime={partido.fecha ?? undefined}>{partido.fecha ? formatoFecha(partido.fecha, v.zona) : ""}</time>
+                  </p>
+                  <div class="cmb__vs">
+                    {lados(partido).map((lado, i) => {
+                      const p = v.jug(lado.jugador);
+                      return (
+                        <>
+                          {i === 1 && <b class="cmb__marcador display">{marcador(partido)}</b>}
+                          <button type="button" class:list={["cmb__jug", { "cmb__jug--der": i === 1, gana: lado.gano }]} data-open-player={lado.jugador}>
+                            <span class="cmb__av">{p && <Avatar nombre={p.nombre} tono={p.tono} foto={p.foto} size="0.42rem" />}</span>
+                            <span>{p?.nombre}</span>
+                          </button>
+                        </>
+                      );
+                    })}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .cols {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
+    gap: clamp(2rem, 4vw, 3rem);
+  }
+  .sub {
+    margin-bottom: 1rem;
+    color: var(--muted);
+    font-size: 1.7rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+  }
+  .lista {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .cmb {
+    padding: 0.7rem 1rem 0.9rem;
+    background: var(--panel);
+    border-left: 4px solid var(--line);
+  }
+  .cmb--prox {
+    border-left-color: var(--aura);
+  }
+  .cmb__meta {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+  .cmb--prox .cmb__meta time {
+    color: var(--aura);
+  }
+  .cmb__vs {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 0.8rem;
+  }
+  .cmb__jug {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-width: 0;
+    font-weight: 600;
+    color: var(--muted);
+    transition: color 0.18s;
+  }
+  .cmb__jug--der {
+    flex-direction: row-reverse;
+    text-align: right;
+  }
+  .cmb--prox .cmb__jug,
+  .cmb__jug.gana {
+    color: var(--text);
+  }
+  .cmb__jug.gana {
+    font-weight: 800;
+  }
+  .cmb__jug:hover {
+    color: var(--ki-hot);
+  }
+  .cmb__av {
+    width: 34px;
+    height: 34px;
+    flex: none;
+    border-radius: 50%;
+    overflow: hidden;
+  }
+  .cmb__vsx {
+    color: var(--dim);
+    font-size: 1.2rem;
+    font-weight: 700;
+  }
+  .cmb__marcador {
+    min-width: 3.6rem;
+    text-align: center;
+    font-size: 1.9rem;
+    font-weight: 900;
+    color: var(--ki-hot);
+  }
+  .vivos {
+    margin-bottom: 2.5rem;
+  }
+  .sub--vivo {
+    color: var(--lose);
+  }
+  .cmb--vivo {
+    border-left-color: var(--lose);
+    background: linear-gradient(90deg, rgb(255 77 94 / 0.12), var(--panel) 50%);
+  }
+  .cmb--vivo .cmb__jug {
+    color: var(--text);
+  }
+  .cmb__live {
+    color: var(--lose);
+    font-weight: 800;
+  }
+  .ics {
+    color: var(--aura);
+    font-weight: 600;
+  }
+  .nota {
+    margin-top: 0.8rem;
+    color: var(--dim);
+    font-size: 0.9rem;
+  }
+</style>

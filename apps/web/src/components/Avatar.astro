@@ -1,0 +1,32 @@
+---
+import type { Imagen } from "../lib/tipos";
+import { iniciales } from "../lib/util";
+
+interface Props {
+  nombre: string;
+  tono: number;
+  foto?: Imagen | null;
+  size?: string;
+  /** Ancho aproximado en px para elegir la variante de la foto. */
+  px?: number;
+}
+
+const { nombre, tono, foto, size, px = 96 } = Astro.props;
+---
+
+<span class="avatar" style={`--h:${tono}${size ? `;font-size:${size}` : ""}`}>
+  <span class="avatar__ini" aria-hidden="true">{iniciales(nombre)}</span>
+  {
+    foto && (
+      <img
+        src={foto.miniatura}
+        srcset={foto.srcset}
+        sizes={`${px}px`}
+        alt={`Foto de ${nombre}`}
+        loading="lazy"
+        decoding="async"
+        onerror="this.remove()"
+      />
+    )
+  }
+</span>

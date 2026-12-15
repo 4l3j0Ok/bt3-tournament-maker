@@ -1,0 +1,131 @@
+---
+import Pagina from "../components/Pagina.astro";
+import TarjetaTorneo from "../components/TarjetaTorneo.astro";
+import Avatar from "../components/Avatar.astro";
+import { api } from "../lib/servidor";
+import type { Esquemas, Sitio } from "../lib/tipos";
+
+const [sitio, salon] = await Promise.all([api<Sitio>("/api/public/sitio"), api<Esquemas["Salon"]>("/api/public/salon")]);
+Astro.response.headers.set("Cache-Control", "no-store");
+const pct = (g: number, p: number) => (g + p ? `${Math.round((g / (g + p)) * 100)}%` : "–");
+---
+
+<Pagina titulo="Salón de la fama" descripcion="Campeones y ranking histórico de jugadores." sitio={sitio}>
+  <section class="section">
+    <div class="container">
+      <header class="section__head">
+        <h1 class="section__title display">Salón de la fama</h1>
+        <p class="section__lead">Los campeones de cada torneo y el ranking histórico: títulos, finales y victorias.</p>
+      </header>
+
+      <h2 class="sub display">Campeones</h2>
+      {salon.campeones.length === 0 ? <p class="vacio">Todavía no hay campeones.</p> : (
+        <div class="lista">{salon.campeones.map((t) => <TarjetaTorneo t={t} />)}</div>
+      )}
+
+      <h2 class="sub display">Ranking histórico</h2>
+      {salon.ranking.length === 0 ? <p class="vacio">Todavía no se jugó ningún combate.</p> : (
+        <div class="tabla cut">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th><th>Jugador</th><th title="Títulos">🏆</th><th>Finales</th><th>Torneos</th><th>G</th><th>P</th><th>%</th>
+              </tr>
+            </thead>
+            <tbody>
+              {salon.ranking.map((f, i) => (
+                <tr>
+                  <td class="pos display">{i + 1}</td>
+                  <td>
+                    <a class="quien" href={`/jugadores/${f.jugador.slug}`}>
+                      <span class="quien__av"><Avatar nombre={f.jugador.nombre} tono={f.jugador.tono} foto={f.jugador.foto} size="0.42rem" /></span>
+                      <span>{f.jugador.nombre}</span>
+                    </a>
+                  </td>
+                  <td class="display fuerte">{f.titulos}</td>
+                  <td>{f.finales}</td>
+                  <td>{f.torneos}</td>
+                  <td>{f.g}</td>
+                  <td>{f.p}</td>
+                  <td>{pct(f.g, f.p)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  </section>
+</Pagina>
+
+<style>
+  .sub {
+    margin: 2rem 0 1rem;
+    color: var(--muted);
+    font-size: 1.8rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+  }
+  .lista {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+    gap: 1.2rem;
+  }
+  .tabla {
+    --cut: 18px;
+    background: var(--panel);
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+  th {
+    padding: 0.8rem 0.6rem;
+    background: var(--panel-2);
+    border-bottom: 3px solid var(--ki);
+    color: var(--muted);
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  td {
+    padding: 0.6rem;
+    border-top: 1px solid var(--line-soft);
+    text-align: center;
+  }
+  td:nth-child(2),
+  th:nth-child(2) {
+    text-align: left;
+  }
+  .pos {
+    color: var(--dim);
+    font-size: 1.5rem;
+    font-weight: 900;
+  }
+  tr:nth-child(1) .pos {
+    color: var(--gold);
+  }
+  .fuerte {
+    color: var(--gold);
+    font-size: 1.5rem;
+    font-weight: 900;
+  }
+  .quien {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: var(--text);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .quien:hover {
+    color: var(--ki-hot);
+  }
+  .quien__av {
+    width: 32px;
+    height: 32px;
+    flex: none;
+  }
+</style>

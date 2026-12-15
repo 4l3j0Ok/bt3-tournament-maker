@@ -1,77 +1,158 @@
 # Torneo Budokai Tenkaichi 3
 
-Página del torneo hecha con Astro (renderizado en servidor). Muestra la cuenta regresiva, los inscritos, la fase de grupos, las llaves (octavos, cuartos, semifinales y final), los próximos combates y los resultados.
+Sitio de torneos de *Dragon Ball Z: Budokai Tenkaichi 3* entre amigos, con panel de administración. El sitio público muestra el torneo en curso (cuenta regresiva, inscritos, grupos, llaves, combates en vivo y formato), el historial de torneos, el salón de la fama y el perfil de cada jugador. Todo se gestiona desde el panel: no hay archivos que editar ni que desplegar.
 
-**Todo el contenido sale de un archivo YAML** (`data/torneo.yaml`). Se lee en cada petición: editas el archivo, recargas la página y listo. No hace falta compilar ni desplegar de nuevo. Quien tenga la página abierta ve un aviso de «Hay novedades» en menos de 30 segundos.
+## Arquitectura
 
-## Comandos
+```
+bt3.alejoide.com ──► proxy inverso ──► web    (Astro SSR, BT3_SIN_PANEL=1) ─┐
+NetBird ─────────────────────────────► panel  (misma imagen, con /admin)  ──┼─► api (FastAPI) ──► /data
+                                                                            │     bt3.db (SQLite, WAL)
+                                                                            │     media/ (WebP)
+                                                                            └     respaldos/
+```
+
+| Pieza | Qué hace |
+| --- | --- |
+| `apps/api` | FastAPI + SQLAlchemy + Alembic. Motor de formatos, autenticación, imágenes, respaldos. Es la única dueña de la base. |
+| `apps/api/app/motor` | Motor del torneo en Python puro (sin base de datos): genera estructuras y calcula tablas, cruces y campeón. |
+| `apps/web` | Astro con renderizado en servidor. Sitio público en `.astro` y panel en React (`src/admin`, isla `client:only`). Hace de proxy hacia la API (`/api/*`, `/media/*`). |
+| `compose.yaml` | Tres servicios: `api` (sin puertos publicados), `web` (público) y `panel` (solo NetBird). |
+
+Los tipos de TypeScript del frontend se generan del OpenAPI de FastAPI (`pnpm tipos`), así que el frontend no puede desincronizarse de la API sin que falle la compilación.
+
+## Formatos
+
+Un torneo es una secuencia de etapas; los clasificados de una pasan a la siguiente.
+
+| Etapa | Opciones |
+| --- | --- |
+| **Fase de grupos** | Cantidad de grupos, cuántos pasan por grupo, sorteo por bombos, aleatorio o manual (arrastrando), ida y vuelta, puntos, desempates |
+| **Liga** | Todos contra todos, ida y vuelta opcional |
+| **Eliminación directa** | Cualquier cantidad de jugadores (pases directos para las mejores semillas), al mejor de N por ronda, semifinal y final propias, tercer puesto, siembra por semilla, cruce de grupos (1.º A vs 2.º B) o sorteo |
+| **Doble eliminación** | Cuadro de ganadores y de perdedores, gran final con reinicio opcional |
+| **Sistema suizo** | Rondas emparejadas por puntos sin revanchas, pase directo al peor ubicado, Buchholz |
+
+Plantillas al crear: *Grupos + llaves*, *Eliminación directa*, *Doble eliminación*, *Liga* y *Suizo + llaves*.
+
+Desempates disponibles: puntos, diferencia de juegos, juegos a favor, victorias, enfrentamiento directo y Buchholz.
+
+Detalles que cuida el motor:
+
+- Cada lado de un partido guarda de dónde sale (inscripción, semilla, posición de grupo, ganador o perdedor de otro partido). Los cruces se resuelven solos al cargar resultados.
+- Si se corrige un resultado y cambia quién jugaba un cruce posterior, ese resultado queda marcado como **«Revisar»** en lugar de mentir.
+- Si un jugador se retira, sus partidos pendientes pasan a W.O.
+- Mientras una etapa no termina, la siguiente se muestra como provisional.
+
+## Panel de administración
+
+- **Torneos:** asistente de creación (datos, formato, jugadores), duplicar, exportar e importar JSON, borrar, estados (borrador, inscripciones, en curso, finalizado), torneo actual de la portada y vista previa privada de borradores.
+- **Formato:** etapas configurables, generación y regeneración (avisa si se pierden resultados y guarda un respaldo), grupos arrastrando jugadores, rondas suizas.
+- **Inscritos:** desde el catálogo, nuevos o pegando una lista («Apodo, Personaje»), semillas arrastrando o sorteadas, personaje por torneo, retiros.
+- **Partidos:** carga de resultados con un toque (pensada para el móvil), W.O., fecha, nota pública, «en vivo», programación en bloque, deshacer.
+- **Datos y textos:** título, kicker, subtítulo, fecha, zona horaria, lugar, cupos, enlace de inscripción, portada con recorte, anuncio destacado, títulos e introducciones de cada sección, secciones visibles y reglas.
+- **Compartir:** mensajes listos para WhatsApp (próximos combates, resultados, tablas), enlace público y calendario `.ics` para suscribirse.
+- **Jugadores:** catálogo global con foto (recorte), color del aura, bio, datos privados, archivar y fusionar duplicados.
+- **Personajes:** catálogo con arte propio y alias (para reconocer «Frieza» como Freezer).
+- **Ajustes:** usuario y contraseña, doble factor (TOTP), sesiones abiertas, datos del sitio, respaldos y registro de actividad.
+
+## Seguridad
+
+- **El panel solo responde por NetBird.** El contenedor público (`web`) arranca con `BT3_SIN_PANEL=1` y devuelve 404 en `/admin` y `/api/admin` aunque se falsee la cabecera `Host`. El contenedor `panel` se publica solo en la IP de NetBird, y tanto Astro como FastAPI comprueban que el host esté en `BT3_HOSTS_ADMIN`.
+- **Credenciales aleatorias.** En el primer arranque se crea un usuario y una contraseña de 24 caracteres aleatorios. Se muestran **una sola vez** en el log de la API. Solo se guarda el hash (argon2).
+- **Sesión:** token opaco en una cookie `HttpOnly` y `SameSite=Strict` (`Secure` con HTTPS), guardado como hash, con caducidad deslizante (7 días por defecto, máximo 30).
+- **CSRF:** las escrituras exigen el token de la sesión en `X-CSRF-Token` y un `Origin` coincidente.
+- **Límite de intentos:** 5 fallos en 15 minutos bloquean por IP y por usuario, con espera creciente.
+- **Imágenes:** se validan y se recodifican a WebP. Eso descarta metadatos (EXIF, GPS) y cualquier contenido ajeno. No se aceptan SVG.
+- **Auditoría** de cada cambio, con deshacer para los resultados.
+
+## Desarrollo
+
+Requisitos: Node 24, pnpm, Python 3.14 y [uv](https://docs.astral.sh/uv/).
 
 ```bash
 pnpm install
-pnpm dev        # desarrollo en http://localhost:4321 (escucha en 0.0.0.0)
-pnpm build      # valida tipos y compila a dist/
-node dist/server/entry.mjs   # producción (HOST y PORT por variables de entorno)
+cd apps/api && uv sync
+
+# API con el torneo de ejemplo (puerto 8000, solo local)
+cd apps/api && BT3_SEMBRAR_EJEMPLO=1 uv run uvicorn app.main:app --reload --reload-dir app
+
+# Sitio y panel (http://localhost:4321 y http://localhost:4321/admin)
+pnpm dev:web
 ```
 
-Variable opcional: `TORNEO_DATA` con la ruta al YAML (por defecto `data/torneo.yaml`). En producción, monta ese archivo como volumen para editarlo sin tocar la imagen.
+En el primer arranque, la API imprime el usuario y la contraseña del panel. Sin `BT3_HOSTS_ADMIN`, el panel responde en cualquier host (solo para desarrollo).
 
-Si el YAML tiene un error, la página muestra qué falla (con línea y columna) y responde con un 500 hasta que se arregle.
-
-## Estructura del YAML
-
-El archivo `data/torneo.yaml` trae comentarios que explican cada bloque. Resumen:
-
-| Campo | Qué hace |
+| Comando | Qué hace |
 | --- | --- |
-| `torneo.titulo`, `kicker`, `subtitulo` | Textos de la portada |
-| `torneo.fechaInicio` | Fecha y hora de inicio, con zona (`2027-01-16T20:00:00-03:00`). Antes de esa fecha la cuenta regresiva apunta al inicio; después, al próximo combate programado |
-| `torneo.zonaHoraria` | Zona para mostrar horarios (`America/Argentina/Buenos_Aires` por defecto) |
-| `torneo.cupos` | Cupos totales (por defecto 16). Los libres se muestran como «Cupo libre» |
-| `torneo.inscripcionUrl` | Si existe, aparece el botón «Inscribirme» mientras haya cupos |
-| `torneo.imagenHero` | URL de una imagen de portada (reemplaza la del juego) |
-| `torneo.estado` | Fuerza la fase: `inscripciones`, `grupos`, `llaves` o `finalizado`. Si lo omites, se calcula sola |
-| `formato.mejorDeGrupos`, `mejorDeLlaves`, `mejorDeFinal` | Al mejor de N en cada etapa (solo informativo) |
-| `participantes[]` | `id` (único), `nombre`, `personaje`, `bio`, `imagen`, `imagenPersonaje` |
-| `grupos[]` | `nombre` y la lista de `participantes` (ids). Los combates de cada grupo se generan solos |
-| `resultadosGrupos[]` | `a`, `b` (ids), `puntaje: [juegosDeA, juegosDeB]` y `fecha`. Sin `puntaje` queda como programado |
-| `semillasManuales[]` | Lista de ids ordenada por semilla. Si la completas, reemplaza el cálculo automático |
-| `llaves` | Resultados por id: `octavos-1` a `octavos-8`, `cuartos-1` a `cuartos-4`, `semifinal-1`, `semifinal-2`, `final`. Cada uno con `puntaje` y `fecha` |
-| `reglas[]` | Lista de reglas que se muestra en Formato |
+| `cd apps/api && uv run pytest` | Pruebas del motor (incluidas pruebas basadas en propiedades) y de la API |
+| `cd apps/api && uv run ruff check app tests` | Lint de Python |
+| `pnpm tipos` | Regenera `apps/web/src/lib/api.d.ts` desde el OpenAPI |
+| `pnpm build:web` | Valida tipos y compila el sitio |
+| `cd apps/api && uv run alembic revision --autogenerate -m "…"` | Nueva migración tras cambiar `app/modelos.py` |
 
-### Imágenes
+La documentación interactiva de la API está en `/api/docs` cuando corre localmente.
 
-- **Personajes:** la imagen sale sola a partir del campo `personaje`. El catálogo incluye Goku, Vegeta, Gohan, Piccolo, Trunks, Freezer, Cell, Majin Buu, Krilin, Gotenks, Broly, Bardock, Androide 18, Ten Shin Han, Yamcha y Nappa. Son renders con fondo transparente de 900×1350 px, en `src/assets/personajes/` (nombre en minúsculas y guiones, por ejemplo `majin-buu.webp`). Detrás se dibuja un fondo de energía con un color distinto por jugador. Para otro personaje, agrega su imagen ahí (WebP, PNG o JPG, con fondo transparente y proporción 2:3; requiere compilar) o usa `imagenPersonaje` con una URL (no requiere compilar).
-- **Jugadores:** `imagen` es la foto o avatar del jugador (`https://...` o una ruta como `/jugadores/zenkai.jpg` si el archivo está en `public/`). Se muestra como una burbuja sobre el personaje. Si la URL falla, no se muestra.
-- **Portada y fondo de llaves:** `src/assets/img/hero.jpg` (3840×2160, arte principal oficial de Sparking! Zero, de la web de Bandai Namco, original de 5760×3240) y `energia.jpg` (2400×1350, tramo de la nebulosa de ese mismo arte, a resolución nativa). Se pueden reemplazar con otros archivos con el mismo nombre. También puedes usar `torneo.imagenHero` en el YAML con una URL.
+## Despliegue con Komodo
 
-### Cómo elegir imágenes (comparar metadatos antes de usarlas)
+1. Crea un *Stack* en Komodo apuntando a este repositorio (`compose.yaml` en la raíz).
+2. Carga las variables (ver `.env.ejemplo`):
 
-Ni la resolución declarada ni el peso del archivo bastan: un fotograma de vídeo de 720p reescalado a 4K pesa 6 MB y mide 3840×2160, pero solo tiene unos 600 px de detalle real. Antes de usar una imagen, pásala por el analizador:
+   | Variable | Ejemplo | Para qué |
+   | --- | --- | --- |
+   | `BT3_HOSTS_ADMIN` | `servidor.netbird.internal:4322` | Host y puerto con que entras al panel. Obligatoria |
+   | `BT3_ADMIN` | `100.x.y.z:4322` | Dónde se publica el panel: **la IP de NetBird del servidor**, nunca `0.0.0.0` |
+   | `BT3_PUBLICO` | `127.0.0.1:4321` | Dónde se publica el sitio. Tu proxy de `bt3.alejoide.com` apunta aquí |
+   | `BT3_URL_PUBLICA` | `https://bt3.alejoide.com` | Enlaces en mensajes y calendario |
+   | `BT3_SEMBRAR_EJEMPLO` | `0` | `1` importa el torneo de ejemplo si la base está vacía |
+
+3. Despliega y busca en el log de `api` el bloque **«ACCESO AL PANEL»** con el usuario y la contraseña. Cámbiala desde *Ajustes › Cuenta* si quieres.
+4. En el proxy inverso, apunta `bt3.alejoide.com` a `BT3_PUBLICO`. Como refuerzo, también puedes devolver 404 en `/admin*` y `/api/admin*` desde el proxy.
+
+Los datos viven en el volumen `datos` (`/data`): `bt3.db`, `media/` y `respaldos/`. La API hace un respaldo diario (conserva 14) y otro antes de cualquier operación que borre resultados. Las migraciones de la base se aplican solas al arrancar.
+
+### Mantenimiento desde la terminal del contenedor `api`
+
+```bash
+python -m app.cli restablecer-clave        # contraseña nueva y desactiva el doble factor
+python -m app.cli crear-admin              # otro administrador con credenciales aleatorias
+python -m app.cli importar-yaml archivo.yaml   # importa un torneo en el formato YAML anterior
+python -m app.cli respaldo
+```
+
+## Migrar desde la versión con YAML
+
+El formato YAML anterior se importa tal cual, con jugadores, personajes, grupos, resultados y llaves:
+
+```bash
+python -m app.cli importar-yaml /ruta/a/torneo.yaml
+```
+
+`apps/api/app/semillas/ejemplo.yaml` es el archivo que usaba el sitio antes. La prueba `tests/test_oro.py` verifica que el motor nuevo calcula exactamente las mismas tablas, semillas, cruces y fichas que el motor de TypeScript anterior.
+
+## Imágenes
+
+- **Personajes:** los 16 del catálogo inicial (`apps/api/app/semillas/personajes/`) se cargan solos en el primer arranque. Desde el panel se agregan más: lo ideal es un PNG con fondo transparente, figura entera y vertical.
+- **Fotos de jugadores:** desde el panel, con recorte cuadrado. Se puede ocultar la foto de alguien en el sitio sin borrarla.
+- **Portada:** por torneo, desde *Datos y textos*. Sin portada propia se usa el arte por defecto (`apps/web/src/assets/img/hero.jpg`).
+
+### Cómo elegir imágenes de buena calidad
+
+Ni la resolución declarada ni el peso del archivo bastan: un fotograma de vídeo de 720p ampliado a 4K pesa 6 MB y mide 3840×2160, pero tiene unos 600 px de detalle real. Antes de usar una imagen, pásala por el analizador:
 
 ```bash
 pip install pillow numpy
-python scripts/analizar-imagenes.py ruta/a/imagen1.png ruta/a/imagen2.jpg
+python scripts/analizar-imagenes.py imagen1.png imagen2.jpg
 ```
 
-Muestra formato, píxeles, peso, bits por píxel, **resolución efectiva** (ancho nativo real), nitidez y artefactos de compresión. Criterios que usé:
+Muestra formato, píxeles, peso, bits por píxel, **resolución efectiva**, nitidez y artefactos de compresión.
 
-- Que la resolución efectiva sea al menos igual al ancho al que se va a mostrar. Para portada, 2300 px o más.
-- Descartar los fotogramas de tráiler y vídeo: su resolución efectiva ronda los 400–900 px aunque midan 4K y pesen 6 MB (incluso los de 1080p con 18 bits por píxel: es ruido de vídeo, no detalle).
-- Las mejores fuentes son los archivos de diseño de las webs oficiales (por ejemplo, el CMS de bandainamcoent.com, que sirve imágenes de hasta 5760×3240) y los banners de Steam (`library_hero_2x.jpg`), no las capturas de la wiki.
-- Budokai Tenkaichi 3 es un juego de PS2/Wii (480p): no existe una versión HD real de sus imágenes, solo ampliaciones.
-- En la Dragon Ball Wiki, añadir `&format=original` a la URL del archivo. Sin eso, la CDN entrega un WebP con pérdida (10 veces más liviano) aunque el archivo se llame `.png`.
-- El analizador mide detalle, así que un fondo suave, como un campo de estrellas, sale con resolución efectiva baja sin que sea de mala calidad. Úsalo para comparar imágenes de contenido parecido.
-- **Caché en desarrollo:** el servidor de desarrollo entrega las imágenes con caché de un año. Si cambias un archivo de `src/assets/` y sigues viendo el anterior, haz una recarga forzada (Ctrl+Shift+R). En producción los archivos llevan un hash en el nombre y esto no ocurre.
-
-### Cómo se arman las llaves
-
-- Los 16 jugadores pasan a octavos. La semilla sale de la posición en el grupo: los primeros de cada grupo reciben las semillas 1 a 4, los segundos 5 a 8, y así.
-- Dentro de cada nivel se ordena por puntos (victoria = 3), diferencia de juegos y juegos a favor.
-- Mientras la fase de grupos no termine, el cuadro se muestra como **provisional**.
-- Cada ganador avanza solo a la ronda siguiente. Los cruces son 1-16, 8-9, 5-12, 4-13, 3-14, 6-11, 7-10 y 2-15.
-
-Los datos de `data/torneo.yaml` son de ejemplo. Reemplázalos con los participantes reales.
+- Para la portada, busca una resolución efectiva de 2300 px o más.
+- Descarta fotogramas de tráiler: rondan los 400–900 px efectivos aunque midan 4K.
+- Las mejores fuentes son los archivos de diseño de las webs oficiales y los banners de Steam (`library_hero_2x.jpg`).
+- En la Dragon Ball Wiki, añade `&format=original` a la URL: sin eso, la CDN entrega un WebP con pérdida aunque el archivo se llame `.png`.
+- Budokai Tenkaichi 3 es de PS2/Wii (480p): no existen imágenes HD reales del juego, solo ampliaciones.
 
 ## Créditos de las imágenes
 
-Los renders de personajes son de *Dragon Ball: Sparking! Zero* (el sucesor de Budokai Tenkaichi), descargados de [Dragon Ball Wiki](https://dragonball.fandom.com) en su versión original sin pérdida. La portada y el fondo de las llaves son arte oficial de *Sparking! Zero* tomado de la web de Bandai Namco (bandainamcoent.com). Dragon Ball pertenece a Bird Studio, Shueisha y Toei Animation; el juego, a Bandai Namco. El sitio es de fans, sin fines de lucro, para un torneo entre amigos. Si lo publicas abiertamente en internet, conviene tenerlo en cuenta.
+Los renders de personajes son de *Dragon Ball: Sparking! Zero* (el sucesor de Budokai Tenkaichi), descargados de [Dragon Ball Wiki](https://dragonball.fandom.com) en su versión original sin pérdida. La portada y el fondo de las llaves son arte oficial de *Sparking! Zero* de la web de Bandai Namco. Dragon Ball pertenece a Bird Studio, Shueisha y Toei Animation; el juego, a Bandai Namco. Es un sitio de fans, sin fines de lucro, para un torneo entre amigos.

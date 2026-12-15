@@ -1,0 +1,76 @@
+---
+import type { Sitio } from "../lib/tipos";
+
+interface Props {
+  sitio: Sitio;
+  marca?: string;
+  nota?: string;
+  actualizado?: string;
+  zona?: string;
+}
+
+const { sitio, marca, nota, actualizado, zona } = Astro.props;
+const fecha = actualizado
+  ? new Intl.DateTimeFormat("es-AR", { dateStyle: "medium", timeStyle: "short", timeZone: zona }).format(new Date(actualizado))
+  : null;
+---
+
+<footer class="pie">
+  <div class="container pie__in">
+    <p class="pie__marca display">{marca ?? sitio.nombre}</p>
+    <p class="pie__nota">
+      {fecha && <>Datos actualizados el {fecha}. </>}{nota}
+    </p>
+    <nav class="pie__links" aria-label="Más del sitio">
+      <a href="/">Torneo actual</a>
+      <a href="/torneos">Historial de torneos</a>
+      <a href="/salon">Salón de la fama</a>
+    </nav>
+    <p class="pie__legal">{sitio.legal}</p>
+  </div>
+</footer>
+
+<style>
+  .pie {
+    padding: 2.5rem 0 3rem;
+    background: var(--ink);
+    border-top: 1px solid var(--line-soft);
+  }
+  .pie__in {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem 2rem;
+  }
+  .pie__marca {
+    color: var(--muted);
+    font-size: 1.4rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+  }
+  .pie__nota {
+    color: var(--dim);
+    font-size: 0.9rem;
+  }
+  .pie__legal {
+    flex-basis: 100%;
+    color: var(--dim);
+    font-size: 0.8rem;
+  }
+  .pie__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.4rem;
+    flex-basis: 100%;
+  }
+  .pie__links a {
+    color: var(--muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .pie__links a:hover {
+    color: var(--ki-hot);
+  }
+</style>

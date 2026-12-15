@@ -1,0 +1,46 @@
+---
+import Pagina from "../components/Pagina.astro";
+import { api } from "../lib/servidor";
+import type { Sitio } from "../lib/tipos";
+
+let sitio: Sitio = { nombre: "Torneo BT3", marca: "BT3", descripcion: "", legal: "" };
+try {
+  sitio = await api<Sitio>("/api/public/sitio");
+} catch {
+  // Sin API: se muestra igual la página.
+}
+Astro.response.status = 404;
+---
+
+<Pagina titulo="Página no encontrada" descripcion="La página no existe." sitio={sitio} noindex>
+  <section class="section">
+    <div class="container nf">
+      <p class="nf__num display">404</p>
+      <h1 class="display">Esta página se fue al otro mundo</h1>
+      <p>No existe o ya no está disponible.</p>
+      <p><a class="btn btn--primary" href="/">Volver al torneo</a></p>
+    </div>
+  </section>
+</Pagina>
+
+<style>
+  .nf {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding-block: 6vh;
+  }
+  .nf__num {
+    color: var(--ki);
+    font-size: clamp(6rem, 20vw, 12rem);
+    font-weight: 900;
+    line-height: 0.8;
+  }
+  .nf h1 {
+    font-size: clamp(2.2rem, 6vw, 3.8rem);
+    font-weight: 900;
+  }
+  .nf p {
+    color: var(--muted);
+  }
+</style>

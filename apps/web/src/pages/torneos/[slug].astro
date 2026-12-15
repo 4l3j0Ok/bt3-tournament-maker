@@ -1,0 +1,25 @@
+---
+import TorneoVista from "../../components/TorneoVista.astro";
+import { api, ErrorApi } from "../../lib/servidor";
+import type { Estado } from "../../lib/tipos";
+
+const { slug = "" } = Astro.params;
+const previa = Astro.url.searchParams.get("previa");
+const consulta = previa ? `?previa=${encodeURIComponent(previa)}` : "";
+Astro.response.headers.set("Cache-Control", "no-store");
+
+let estado: Estado;
+try {
+  estado = await api<Estado>(`/api/public/torneos/${encodeURIComponent(slug)}${consulta}`);
+} catch (e) {
+  if (e instanceof ErrorApi && e.estado === 404) return Astro.rewrite("/404");
+  throw e;
+}
+if (estado.torneo.es_actual && !estado.vista_previa) return Astro.redirect("/", 302);
+---
+
+<TorneoVista
+  estado={estado}
+  base={`/torneos/${slug}`}
+  versionUrl={`/api/public/torneos/${encodeURIComponent(slug)}/version${consulta}`}
+/>

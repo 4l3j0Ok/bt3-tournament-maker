@@ -1,0 +1,216 @@
+---
+import Pagina from "../../components/Pagina.astro";
+import Avatar from "../../components/Avatar.astro";
+import { api, ErrorApi } from "../../lib/servidor";
+import type { Esquemas, Sitio } from "../../lib/tipos";
+
+const { slug = "" } = Astro.params;
+let perfil: Esquemas["PerfilJugador"];
+const sitio = await api<Sitio>("/api/public/sitio");
+try {
+  perfil = await api<Esquemas["PerfilJugador"]>(`/api/public/jugadores/${encodeURIComponent(slug)}`);
+} catch (e) {
+  if (e instanceof ErrorApi && e.estado === 404) return Astro.rewrite("/404");
+  throw e;
+}
+Astro.response.headers.set("Cache-Control", "no-store");
+const j = perfil.jugador;
+const total = perfil.g + perfil.p;
+const arte = perfil.personaje?.imagen;
+---
+
+<Pagina titulo={j.nombre} descripcion={`Historial de ${j.nombre}: ${perfil.titulos} títulos, ${perfil.g} victorias.`} sitio={sitio}>
+  <section class="section">
+    <div class="container perfil">
+      <div class="perfil__foto cut">
+        {arte ? (
+          <>
+            <span class="arte__fondo" style={`--h:${j.tono}`} aria-hidden="true"></span>
+            <img class="arte arte--figura" src={arte.url} srcset={arte.srcset} sizes="320px" alt="" />
+          </>
+        ) : (
+          <Avatar nombre={j.nombre} tono={j.tono} foto={j.foto} size="5rem" px={400} />
+        )}
+        {arte && j.foto && <span class="perfil__burbuja"><Avatar nombre={j.nombre} tono={j.tono} foto={j.foto} size="0.9rem" px={160} /></span>}
+      </div>
+      <div class="perfil__info">
+        <h1 class="perfil__nombre display">{j.nombre}</h1>
+        {perfil.personaje && <p class="perfil__pj">Personaje habitual: <b>{perfil.personaje.nombre}</b></p>}
+        {perfil.bio && <p class="perfil__bio">{perfil.bio}</p>}
+        <dl class="datos">
+          <div><dt>Títulos</dt><dd class="display oro">{perfil.titulos}</dd></div>
+          <div><dt>Finales</dt><dd class="display">{perfil.finales}</dd></div>
+          <div><dt>Victorias</dt><dd class="display">{perfil.g}</dd></div>
+          <div><dt>Derrotas</dt><dd class="display">{perfil.p}</dd></div>
+          <div><dt>Efectividad</dt><dd class="display">{total ? `${Math.round((perfil.g / total) * 100)}%` : "–"}</dd></div>
+        </dl>
+      </div>
+    </div>
+
+    <div class="container cols">
+      <div>
+        <h2 class="sub display">Torneos</h2>
+        <ul class="filas">
+          {perfil.participaciones.map((x) => (
+            <li>
+              <a href={x.torneo.es_actual ? "/" : `/torneos/${x.torneo.slug}`}>
+                <b>{x.torneo.titulo}</b>
+                <small>{x.personaje ? `Con ${x.personaje.nombre} · ` : ""}{x.g}-{x.p}</small>
+              </a>
+              <span class:list={["res", `res--${x.etapa}`]}>{x.resultado}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div>
+        <h2 class="sub display">Cara a cara</h2>
+        {perfil.cara_a_cara.length === 0 ? <p class="vacio">Todavía no hay enfrentamientos.</p> : (
+          <ul class="filas">
+            {perfil.cara_a_cara.map((c) => (
+              <li>
+                <a href={`/jugadores/${c.rival.slug}`} class="rival">
+                  <span class="rival__av"><Avatar nombre={c.rival.nombre} tono={c.rival.tono} foto={c.rival.foto} size="0.4rem" /></span>
+                  <b>{c.rival.nombre}</b>
+                </a>
+                <span class:list={["marca", "display", { ganando: c.g > c.p, perdiendo: c.g < c.p }]}>{c.g}–{c.p}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  </section>
+</Pagina>
+
+<style>
+  .perfil {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: clamp(1.5rem, 4vw, 3rem);
+    align-items: center;
+    margin-bottom: 3rem;
+  }
+  .perfil__foto {
+    --cut: 22px;
+    position: relative;
+    isolation: isolate;
+    aspect-ratio: 2 / 3;
+    display: grid;
+    place-items: center;
+    background: var(--panel);
+    overflow: hidden;
+  }
+  .perfil__burbuja {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    width: 72px;
+    height: 72px;
+  }
+  .perfil__nombre {
+    font-size: clamp(3rem, 8vw, 5.5rem);
+    font-weight: 900;
+    line-height: 0.9;
+  }
+  .perfil__pj,
+  .perfil__bio {
+    margin-top: 0.8rem;
+    color: var(--muted);
+    font-size: 1.05rem;
+  }
+  .datos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.6rem;
+    margin-top: 1.6rem;
+  }
+  .datos dt {
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .datos dd {
+    font-size: 2.6rem;
+    font-weight: 900;
+  }
+  .oro {
+    color: var(--gold);
+  }
+  .cols {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+    gap: 2rem;
+  }
+  .sub {
+    margin-bottom: 1rem;
+    color: var(--muted);
+    font-size: 1.7rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+  }
+  .filas {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .filas li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.7rem 1rem;
+    background: var(--panel);
+    border-left: 4px solid var(--line);
+  }
+  .filas a {
+    display: flex;
+    flex-direction: column;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .filas a:hover b {
+    color: var(--ki-hot);
+  }
+  .filas small {
+    color: var(--dim);
+  }
+  .res {
+    color: var(--muted);
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-align: right;
+  }
+  .res--campeon {
+    color: var(--gold);
+  }
+  .rival {
+    flex-direction: row !important;
+    align-items: center;
+    gap: 0.7rem;
+  }
+  .rival__av {
+    width: 32px;
+    height: 32px;
+  }
+  .marca {
+    font-size: 1.6rem;
+    font-weight: 900;
+    color: var(--muted);
+  }
+  .ganando {
+    color: var(--win);
+  }
+  .perdiendo {
+    color: var(--lose);
+  }
+  @media (max-width: 720px) {
+    .perfil {
+      grid-template-columns: 1fr;
+    }
+    .perfil__foto {
+      max-width: 260px;
+    }
+  }
+</style>

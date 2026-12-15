@@ -1,0 +1,612 @@
+---
+import { Image } from "astro:assets";
+import type { Etapa, Lado, Partido, Vista } from "../lib/tipos";
+import { formatoFecha } from "../lib/util";
+import { imagen } from "../lib/imagenes";
+import Arte from "./Arte.astro";
+import Aura from "./Aura.astro";
+import Avatar from "./Avatar.astro";
+
+interface Props {
+  v: Vista;
+  etapa: Etapa;
+  /** Muestra la columna del campeón (solo en la última etapa). */
+  final: boolean;
+}
+
+const { v, etapa, final } = Astro.props;
+const doble = etapa.tipo === "doble";
+const cfg = etapa.config as { mejor_de?: number; mejor_de_final?: number; tercer_puesto?: boolean };
+const campeon = final ? v.jug(v.e.campeon) : undefined;
+const decidida = etapa.estado === "completa";
+
+type Columna = { id: string; nombre: string; mejorDe: number; partidos: Partido[]; conexion: "par" | "recta" | "ninguna" };
+type Bloque = { id: string; titulo?: string; columnas: Columna[]; trofeo: boolean };
+
+function columnas(llave: string): Columna[] {
+  const rondas = etapa.rondas.filter((r) => r.llave === llave);
+  return rondas.map((r, i) => {
+    const sig = rondas[i + 1];
+    const conexion: Columna["conexion"] = !sig
+      ? "ninguna"
+      : sig.partidos.length * 2 === r.partidos.length
+        ? "par"
+        : "recta";
+    return { id: r.id, nombre: r.nombre, mejorDe: r.mejor_de, partidos: r.partidos.map(v.partido), conexion };
+  });
+}
+
+const bloques: Bloque[] = doble
+  ? [
+      { id: "W", titulo: "Cuadro de ganadores", columnas: columnas("W"), trofeo: false },
+      { id: "L", titulo: "Cuadro de perdedores", columnas: columnas("L"), trofeo: false },
+      { id: "F", titulo: "Gran final", columnas: columnas("F"), trofeo: final },
+    ]
+  : [{ id: "W", columnas: columnas("W"), trofeo: final }];
+const tercero = etapa.rondas.find((r) => r.llave === "3P");
+const partidoTercero = tercero ? v.partido(tercero.partidos[0]) : undefined;
+
+const descripcion =
+  v.e.torneo.descripciones[String(etapa.id)] ??
+  (doble
+    ? `Doble eliminación al mejor de ${cfg.mejor_de ?? 3}: quien pierde baja al cuadro de perdedores y queda afuera con la segunda derrota. La gran final se juega al mejor de ${cfg.mejor_de_final ?? 5}.`
+    : `Eliminación directa al mejor de ${cfg.mejor_de ?? 3}; la final, al mejor de ${cfg.mejor_de_final ?? 5}. Pasa el cursor sobre un jugador para seguir su camino y toca su nombre para ver su ficha.`);
+
+const nombreLado = (lado: Lado): string | undefined => v.jug(lado.jugador)?.nombre;
+const DECIDIDOS = new Set(["jugado", "wo"]);
+const fondo = imagen("energia");
+const ancla = v.ancla(etapa);
+---
+
+<section class="section llaves" id={ancla}>
+  {
+    fondo ? (
+      <>
+        <Image class="llaves__fondo" src={fondo} alt="" widths={[1400, 2400]} sizes="2400px" quality={84} loading="lazy" />
+        <div class="llaves__velo" />
+      </>
+    ) : (
+      <Aura variante="suave" />
+    )
+  }
+  <div class="container">
+    <header class="section__head">
+      <h2 class="section__title display">{etapa.nombre}</h2>
+      <p class="section__lead">{descripcion}</p>
+    </header>
+
+    {etapa.aviso && <p class="aviso-llaves">{etapa.aviso}</p>}
+    {!etapa.generada && <p class="aviso-llaves">El cuadro se arma cuando el organizador lo genere.</p>}
+
+    {
+      etapa.generada && (
+        <div class="herr">
+          <div class="herr__rondas" role="group" aria-label="Ir a una ronda">
+            {bloques.flatMap((b) => b.columnas).map((c) => <button type="button" class="chip" data-ir-ronda={`${ancla}-${c.id}`}>{c.nombre}</button>)}
+            {final && <button type="button" class="chip" data-ir-ronda={`${ancla}-campeon`}>Campeón</button>}
+          </div>
+          <p class="herr__pin" data-pin hidden>
+            <span>Siguiendo a <b data-pin-nombre></b></span>
+            <button type="button" data-pin-quitar>Quitar</button>
+          </p>
+        </div>
+      )
+    }
+  </div>
+
+  {
+    etapa.generada &&
+      bloques.map((bloque) => (
+        <div class="bloque">
+          {bloque.titulo && (
+            <div class="container">
+              <h3 class="bloque__titulo display">{bloque.titulo}</h3>
+            </div>
+          )}
+          <div class="scroll" data-bracket-scroll tabindex="0" role="region" aria-label={`${bloque.titulo ?? "Cuadro"}, desplázalo en horizontal`}>
+            <div class="grid" data-bracket style={`--cols:${bloque.columnas.length}; --trofeo:${bloque.trofeo ? "260px" : "0px"}`}>
+              {bloque.columnas.map((col, i) => (
+                <div class:list={["ronda", `ronda--${col.conexion}`, { "ronda--primera": i === 0, "ronda--fin": bloque.trofeo && col.conexion === "ninguna" }]} data-ronda={`${ancla}-${col.id}`}>
+                  <h4 class="ronda__titulo display">
+                    {col.nombre}
+                    <small>Al mejor de {col.mejorDe}</small>
+                  </h4>
+                  <div class="ronda__items">
+                    {col.partidos.map((partido) => {
+                      const jugado = DECIDIDOS.has(partido.estado);
+                      const vacio = partido.estado === "bye" && partido.a.bye && partido.b.bye;
+                      return (
+                        <div class="item">
+                          {vacio ? (
+                            <div class="match match--vacio" aria-hidden="true" />
+                          ) : (
+                            <article
+                              class:list={[
+                                "match",
+                                {
+                                  "match--jugado": jugado,
+                                  "match--bye": partido.estado === "bye",
+                                  "match--nn": partido.estado === "no_necesario",
+                                  "match--vivo": partido.en_vivo,
+                                },
+                              ]}
+                              data-match={partido.id}
+                            >
+                              <header class="match__meta">
+                                <span>{partido.titulo}</span>
+                                <span>
+                                  {partido.en_vivo
+                                    ? "● En vivo"
+                                    : partido.clave === "F2" && partido.estado === "pendiente"
+                                      ? "Solo si hace falta"
+                                      : partido.estado === "bye"
+                                      ? "Pase directo"
+                                      : partido.estado === "no_necesario"
+                                        ? "No hizo falta"
+                                        : partido.estado === "wo"
+                                          ? "W.O."
+                                          : partido.fecha
+                                            ? formatoFecha(partido.fecha, v.zona)
+                                            : "Por programar"}
+                                </span>
+                              </header>
+                              {[partido.a, partido.b].map((lado) => {
+                                const p = v.jug(lado.jugador);
+                                return (
+                                  <div class:list={["lado", { gana: lado.gano === true && partido.estado !== "bye", pierde: lado.gano === false && partido.estado !== "bye", tbd: !p }]} data-player={lado.jugador ?? undefined}>
+                                    <span class="lado__semilla">{lado.semilla ?? ""}</span>
+                                    {p ? (
+                                      <>
+                                        <span class="lado__av">
+                                          <Avatar nombre={p.nombre} tono={p.tono} foto={p.foto} size="0.36rem" />
+                                        </span>
+                                        <button type="button" class="lado__nombre" data-open-player={p.id}>
+                                          {nombreLado(lado)}
+                                        </button>
+                                      </>
+                                    ) : (
+                                      <span class="lado__origen">{lado.bye ? "Pase directo" : lado.origen ?? "Por definir"}</span>
+                                    )}
+                                    <span class="lado__puntos display">{lado.puntaje ?? ""}</span>
+                                  </div>
+                                );
+                              })}
+                            </article>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+
+              {bloque.trofeo && (
+                <div class="ronda ronda--campeon" data-ronda={`${ancla}-campeon`}>
+                  <h4 class="ronda__titulo display">Campeón</h4>
+                  <div class="ronda__items">
+                    <div class="item">
+                      <div class:list={["trofeo", { "trofeo--listo": Boolean(campeon) && decidida }]} data-player={campeon?.id}>
+                        <Aura variante="oro" />
+                        {campeon && (
+                          <span class="trofeo__fondo">
+                            <Arte participante={campeon} sizes="260px" size="2.6rem" />
+                          </span>
+                        )}
+                        <svg class="trofeo__copa" viewBox="0 0 120 140" aria-hidden="true">
+                          <defs>
+                            <linearGradient id={`oro-copa-${etapa.id}`} x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0" stop-color="#ffe08a" />
+                              <stop offset="1" stop-color="#e59a12" />
+                            </linearGradient>
+                          </defs>
+                          <path d="M30 10h60v34c0 22-13 38-30 42C43 82 30 66 30 44z" fill={`url(#oro-copa-${etapa.id})`} />
+                          <path d="M30 20H10c0 24 8 36 24 42M90 20h20c0 24-8 36-24 42" fill="none" stroke="#ffc53a" stroke-width="7" stroke-linecap="round" />
+                          <path d="M52 84h16v22H52z" fill="#d48a0c" />
+                          <path d="M34 106h52l6 20H28z" fill="#ffc53a" />
+                        </svg>
+                        {campeon ? (
+                          <>
+                            <button type="button" class="trofeo__nombre display" data-open-player={campeon.id}>
+                              {campeon.nombre}
+                            </button>
+                            <span class="trofeo__etq">Campeón del torneo</span>
+                          </>
+                        ) : (
+                          <span class="trofeo__etq">Campeón por definir</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      ))
+  }
+
+  {
+    partidoTercero && (
+      <div class="container">
+        <div class="tercero">
+          <h3 class="bloque__titulo display">Tercer puesto</h3>
+          <article class:list={["match", { "match--jugado": DECIDIDOS.has(partidoTercero.estado) }]}>
+            <header class="match__meta">
+              <span>Al mejor de {partidoTercero.mejor_de}</span>
+              <span>{partidoTercero.fecha ? formatoFecha(partidoTercero.fecha, v.zona) : "Por programar"}</span>
+            </header>
+            {[partidoTercero.a, partidoTercero.b].map((lado) => {
+              const p = v.jug(lado.jugador);
+              return (
+                <div class:list={["lado", { gana: lado.gano === true, pierde: lado.gano === false, tbd: !p }]} data-player={lado.jugador ?? undefined}>
+                  <span class="lado__semilla">{lado.semilla ?? ""}</span>
+                  {p ? (
+                    <>
+                      <span class="lado__av"><Avatar nombre={p.nombre} tono={p.tono} foto={p.foto} size="0.36rem" /></span>
+                      <button type="button" class="lado__nombre" data-open-player={p.id}>{p.nombre}</button>
+                    </>
+                  ) : (
+                    <span class="lado__origen">{lado.origen ?? "Por definir"}</span>
+                  )}
+                  <span class="lado__puntos display">{lado.puntaje ?? ""}</span>
+                </div>
+              );
+            })}
+          </article>
+        </div>
+      </div>
+    )
+  }
+</section>
+
+<style>
+  .llaves {
+    overflow: clip;
+    background: var(--ink);
+  }
+  .llaves__fondo {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.55;
+  }
+  .llaves__velo {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(180deg, var(--ink) 0%, rgb(7 10 23 / 0.7) 16%, rgb(7 10 23 / 0.78) 84%, var(--ink) 100%);
+  }
+  .aviso-llaves {
+    margin-bottom: 1.25rem;
+    padding: 0.8rem 1.2rem;
+    background: rgb(255 106 19 / 0.1);
+    border-left: 4px solid var(--ki);
+    color: #ffd2b0;
+    font-weight: 500;
+  }
+  .herr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.8rem 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  .herr__rondas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .herr__pin {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.4rem 0.5rem 0.4rem 1.1rem;
+    background: rgb(255 106 19 / 0.14);
+    border: 1px solid var(--ki);
+    border-radius: 999px;
+    font-size: 0.95rem;
+  }
+  .herr__pin button {
+    padding: 0.2rem 0.8rem;
+    background: var(--ki);
+    border-radius: 999px;
+    color: #1a0a00;
+    font-weight: 700;
+  }
+
+  .scroll {
+    overflow-x: auto;
+    padding: 0.5rem var(--pad) 2.5rem;
+    cursor: grab;
+    scrollbar-color: var(--line) transparent;
+  }
+  .scroll.is-arrastrando {
+    cursor: grabbing;
+    user-select: none;
+  }
+  .grid {
+    --w: 280px;
+    --gap: 52px;
+    --mitad: calc(var(--gap) / 2);
+    display: grid;
+    grid-template-columns: repeat(var(--cols), var(--w)) var(--trofeo);
+    column-gap: var(--gap);
+    width: max-content;
+    margin-inline: auto;
+  }
+  .ronda {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .ronda__titulo {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 0.6rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 3px solid var(--ki);
+    font-size: 1.9rem;
+    font-weight: 900;
+  }
+  .ronda__titulo small {
+    color: var(--muted);
+    font-family: var(--font-body);
+    font-style: normal;
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: none;
+  }
+  .ronda--campeon .ronda__titulo {
+    border-bottom-color: var(--gold);
+    color: var(--gold);
+  }
+  .ronda__items {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+  .item {
+    position: relative;
+    display: flex;
+    flex: 1;
+    align-items: center;
+    padding-block: 9px;
+  }
+
+  .ronda:not(.ronda--primera) .item::before,
+  .ronda--par .item::after,
+  .ronda--recta .item::after,
+  .ronda--fin .item::after {
+    content: "";
+    position: absolute;
+    width: var(--mitad);
+    border: 0 solid var(--line);
+  }
+  .ronda:not(.ronda--primera) .item::before {
+    left: calc(-1 * var(--mitad));
+    top: 50%;
+    border-top-width: 2px;
+  }
+  .ronda--par .item::after {
+    right: calc(-1 * var(--mitad));
+    border-width: 2px 2px 2px 0;
+  }
+  .ronda--par .item:nth-child(odd)::after {
+    top: 50%;
+    bottom: 0;
+    border-bottom-width: 0;
+  }
+  .ronda--par .item:nth-child(even)::after {
+    top: 0;
+    bottom: 50%;
+    border-top-width: 0;
+  }
+  .ronda--recta .item::after,
+  .ronda--fin .item::after {
+    right: calc(-1 * var(--mitad));
+    top: 50%;
+    border-width: 2px 0 0;
+  }
+  .ronda--campeon .item::before {
+    content: "";
+    position: absolute;
+    left: calc(-1 * var(--mitad));
+    top: 50%;
+    width: var(--mitad);
+    border-top: 2px solid var(--line);
+  }
+  .bloque + .bloque {
+    margin-top: 2.2rem;
+  }
+  .bloque__titulo {
+    margin-bottom: 0.8rem;
+    color: var(--ki-hot);
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+  }
+  .match--vacio {
+    visibility: hidden;
+    min-height: 110px;
+  }
+  .match--bye,
+  .match--nn {
+    opacity: 0.5;
+  }
+  .match--vivo {
+    box-shadow: inset 0 0 0 2px var(--lose);
+  }
+  .match--vivo .match__meta span:last-child {
+    color: var(--lose);
+    font-weight: 800;
+  }
+  .tercero {
+    max-width: 320px;
+    margin-top: 2rem;
+  }
+
+  .match {
+    --cut: 10px;
+    width: 100%;
+    background: var(--panel);
+    clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%);
+    transition: opacity 0.2s;
+  }
+  .match__meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.3rem 0.7rem;
+    background: var(--panel-2);
+    color: var(--muted);
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+  }
+  .lado {
+    display: grid;
+    grid-template-columns: 1.4rem 28px 1fr 2.4rem;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 42px;
+    padding-left: 0.5rem;
+    border-top: 1px solid var(--line-soft);
+    transition: background-color 0.18s;
+  }
+  .lado__semilla {
+    color: var(--dim);
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-align: center;
+  }
+  .lado__av {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    overflow: hidden;
+  }
+  .lado__nombre {
+    min-width: 0;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .lado__nombre:hover {
+    color: var(--ki-hot);
+  }
+  .lado__origen {
+    grid-column: 2 / 4;
+    color: var(--dim);
+    font-size: 0.88rem;
+    font-style: italic;
+  }
+  .lado__puntos {
+    display: grid;
+    place-items: center;
+    align-self: stretch;
+    background: var(--panel-2);
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--muted);
+  }
+  .lado.gana {
+    box-shadow: inset 4px 0 0 var(--win);
+  }
+  .lado.gana .lado__nombre {
+    font-weight: 800;
+  }
+  .lado.gana .lado__puntos {
+    background: var(--ki);
+    color: #1a0a00;
+  }
+  .lado.pierde {
+    color: var(--dim);
+  }
+  .lado.pierde .lado__av {
+    filter: grayscale(1);
+    opacity: 0.6;
+  }
+
+  [data-bracket].is-tracing .match:not(.match--trace) {
+    opacity: 0.3;
+  }
+  [data-bracket].is-tracing .lado.trace {
+    background: rgb(255 106 19 / 0.22);
+    box-shadow: inset 4px 0 0 var(--ki);
+  }
+
+  .trofeo {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    width: 100%;
+    min-height: 250px;
+    padding: 1.4rem 1rem;
+    background: var(--panel);
+    overflow: hidden;
+    text-align: center;
+    clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .trofeo__copa {
+    position: relative;
+    width: 86px;
+    opacity: 0.35;
+    filter: grayscale(0.6);
+  }
+  .trofeo--listo .trofeo__copa {
+    position: absolute;
+    top: 0.9rem;
+    right: 1rem;
+    z-index: 2;
+    width: 46px;
+    opacity: 1;
+    filter: drop-shadow(0 0 14px rgb(255 197 58 / 0.7));
+  }
+  .trofeo__fondo {
+    position: absolute;
+    inset: 0;
+  }
+  .trofeo__fondo :global(.arte) {
+    object-position: center top;
+  }
+  .trofeo__fondo::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(0deg, rgb(7 10 23 / 0.95) 18%, rgb(7 10 23 / 0.15) 70%, rgb(7 10 23 / 0.5));
+  }
+  .trofeo--listo {
+    justify-content: flex-end;
+    min-height: 330px;
+  }
+  .trofeo__nombre {
+    position: relative;
+    color: var(--gold);
+    font-size: 2.4rem;
+    font-weight: 900;
+    overflow-wrap: anywhere;
+  }
+  .trofeo__etq {
+    position: relative;
+    color: var(--muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+  .trofeo--listo {
+    box-shadow: inset 0 0 0 2px var(--gold);
+  }
+</style>
+
+<script>
+  import "../scripts/bracket";
+</script>

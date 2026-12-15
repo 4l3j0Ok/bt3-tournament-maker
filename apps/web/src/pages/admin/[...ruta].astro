@@ -1,0 +1,10 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import App from "../../admin/App";
+
+Astro.response.headers.set("Cache-Control", "no-store");
+---
+
+<Layout titulo="Panel · Torneo BT3" descripcion="Administración del torneo." noindex>
+  <App client:only="react" />
+</Layout>

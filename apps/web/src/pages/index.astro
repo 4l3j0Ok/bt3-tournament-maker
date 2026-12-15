@@ -1,0 +1,101 @@
+---
+import TorneoVista from "../components/TorneoVista.astro";
+import Pagina from "../components/Pagina.astro";
+import TarjetaTorneo from "../components/TarjetaTorneo.astro";
+import Aura from "../components/Aura.astro";
+import { api, ErrorApi } from "../lib/servidor";
+import type { Estado, Sitio, TorneoResumen } from "../lib/tipos";
+
+Astro.response.headers.set("Cache-Control", "no-store");
+
+let estado: Estado | null = null;
+let sitio: Sitio | null = null;
+let torneos: TorneoResumen[] = [];
+let error: string | null = null;
+
+try {
+  estado = await api<Estado>("/api/public/actual");
+} catch (e) {
+  if (e instanceof ErrorApi && e.estado === 404) {
+    [sitio, torneos] = await Promise.all([api<Sitio>("/api/public/sitio"), api<TorneoResumen[]>("/api/public/torneos")]);
+  } else {
+    error = e instanceof Error ? e.message : String(e);
+    Astro.response.status = 503;
+  }
+}
+---
+
+{
+  estado ? (
+    <TorneoVista estado={estado} base="/" versionUrl="/api/public/actual/version" />
+  ) : sitio ? (
+    <Pagina titulo="Sin torneo en curso" descripcion={sitio.descripcion} sitio={sitio}>
+      <section class="vacia">
+        <Aura variante="hero" texto={sitio.marca} />
+        <div class="container vacia__in">
+          <h1 class="display">Se viene el próximo torneo</h1>
+          <p>Ahora mismo no hay un torneo en curso. Mientras tanto, repasa los anteriores o el salón de la fama.</p>
+          {torneos.length > 0 && (
+            <div class="lista">
+              {torneos.slice(0, 6).map((t) => <TarjetaTorneo t={t} />)}
+            </div>
+          )}
+          <p><a class="btn btn--primary" href="/salon">Salón de la fama</a></p>
+        </div>
+      </section>
+    </Pagina>
+  ) : (
+    <main class="error">
+      <h1 class="display">No se pudo cargar el torneo</h1>
+      <p>El servidor de datos no responde. Recarga la página en unos segundos.</p>
+      <p class="error__det">{error}</p>
+    </main>
+  )
+}
+
+<style>
+  .vacia {
+    position: relative;
+    isolation: isolate;
+    padding: clamp(4rem, 10vw, 7rem) 0;
+    overflow: clip;
+  }
+  .vacia__in {
+    display: flex;
+    flex-direction: column;
+    gap: 1.4rem;
+  }
+  .vacia h1 {
+    font-size: clamp(3rem, 8vw, 5.5rem);
+    font-weight: 900;
+    line-height: 0.92;
+  }
+  .vacia p {
+    max-width: 60ch;
+    color: var(--muted);
+    font-size: 1.1rem;
+  }
+  .lista {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    gap: 1.2rem;
+  }
+  .error {
+    width: min(760px, 100% - 2.5rem);
+    margin: 12vh auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+  }
+  .error h1 {
+    color: var(--ki-hot);
+    font-size: clamp(2.8rem, 8vw, 4.8rem);
+    font-weight: 900;
+  }
+  .error__det {
+    color: var(--dim);
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.85rem;
+    overflow-wrap: anywhere;
+  }
+</style>

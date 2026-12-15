@@ -1,0 +1,36 @@
+---
+import type { Participante } from "../lib/tipos";
+import Avatar from "./Avatar.astro";
+
+interface Props {
+  participante: Participante;
+  sizes?: string;
+  size?: string;
+  loading?: "lazy" | "eager";
+}
+
+const { participante: p, sizes = "260px", size = "2.7rem", loading = "lazy" } = Astro.props;
+const arte = p.personaje?.imagen;
+const alt = p.personaje ? `${p.personaje.nombre}, personaje de ${p.nombre}` : "";
+---
+
+{
+  arte ? (
+    <>
+      <span class="arte__fondo" style={`--h:${p.tono}`} aria-hidden="true" />
+      <img
+        class="arte arte--figura"
+        src={arte.url}
+        srcset={arte.srcset}
+        sizes={sizes}
+        width={arte.ancho}
+        height={arte.alto}
+        alt={alt}
+        loading={loading}
+        decoding="async"
+      />
+    </>
+  ) : (
+    <Avatar nombre={p.nombre} tono={p.tono} foto={p.foto} size={size} px={400} />
+  )
+}

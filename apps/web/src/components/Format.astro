@@ -1,0 +1,185 @@
+---
+import type { Etapa, Vista } from "../lib/tipos";
+
+interface Props {
+  v: Vista;
+}
+
+const { v } = Astro.props;
+const { e } = v;
+const torneo = e.torneo;
+
+type Cfg = Record<string, unknown> & {
+  mejor_de?: number;
+  mejor_de_final?: number;
+  mejor_de_semis?: number | null;
+  avanzan?: number;
+  grupos?: number;
+  puntos_victoria?: number;
+  ida_vuelta?: boolean;
+  tercer_puesto?: boolean;
+  siembra?: string;
+  reinicio?: boolean;
+  desempate?: string[];
+};
+
+const CRITERIOS: Record<string, string> = {
+  pts: "puntos",
+  dif: "diferencia de juegos",
+  jf: "juegos a favor",
+  g: "victorias",
+  h2h: "enfrentamiento directo",
+  buchholz: "Buchholz (fuerza de los rivales)",
+};
+
+function describir(etapa: Etapa, siguiente?: Etapa): [string, string] {
+  const c = etapa.config as Cfg;
+  const desempate = (c.desempate ?? []).filter((x) => x !== "pts").map((x) => CRITERIOS[x] ?? x);
+  const tablaDesempate = desempate.length ? ` Desempate: ${desempate.join(", ")}.` : "";
+  const pasan = siguiente ? (c.avanzan ? `Pasan ${c.avanzan}` : "Pasan todos") : "";
+  switch (etapa.tipo) {
+    case "grupos": {
+      const tam = etapa.grupos[0]?.filas.length;
+      return [
+        etapa.nombre,
+        `${c.grupos ?? etapa.grupos.length} grupos${tam ? ` de ${tam}` : ""}, todos contra todos${c.ida_vuelta ? " (ida y vuelta)" : ""} al mejor de ${c.mejor_de}. La victoria suma ${c.puntos_victoria ?? 3} puntos.${tablaDesempate}${siguiente ? ` ${c.avanzan ? `Pasan los ${c.avanzan} primeros de cada grupo` : "Pasan todos"} a ${siguiente.nombre.toLowerCase()}, sembrados por su posición.` : ""}`,
+      ];
+    }
+    case "liga":
+      return [
+        etapa.nombre,
+        `Todos contra todos${c.ida_vuelta ? " (ida y vuelta)" : ""} al mejor de ${c.mejor_de}. La victoria suma ${c.puntos_victoria ?? 3} puntos.${tablaDesempate}${siguiente ? ` ${pasan} a ${siguiente.nombre.toLowerCase()}.` : " Gana quien termine primero."}`,
+      ];
+    case "suizo":
+      return [
+        etapa.nombre,
+        `${etapa.rondas_totales ?? ""} rondas al mejor de ${c.mejor_de}. En cada ronda se enfrentan jugadores con récord parecido y nadie repite rival.${tablaDesempate}${siguiente ? ` ${pasan} a ${siguiente.nombre.toLowerCase()}.` : ""}`,
+      ];
+    case "doble":
+      return [
+        etapa.nombre,
+        `Hay que perder dos veces para quedar afuera. Quien pierde en el cuadro de ganadores baja al de perdedores. Al mejor de ${c.mejor_de}; la gran final, al mejor de ${c.mejor_de_final}${c.reinicio ? ", y si gana el que viene de perdedores se juega otra" : ""}.`,
+      ];
+    default: {
+      const siembra = c.siembra === "cruzado" ? " Los primeros de cada grupo se cruzan con los segundos de otro." : c.siembra === "aleatoria" ? " Los cruces se sortean." : " Las mejores semillas enfrentan a las peores.";
+      return [
+        etapa.nombre,
+        `Eliminación directa al mejor de ${c.mejor_de}${c.mejor_de_semis ? `, semifinales al mejor de ${c.mejor_de_semis}` : ""} y final al mejor de ${c.mejor_de_final}.${siembra}${c.tercer_puesto ? " Hay partido por el tercer puesto." : ""}`,
+      ];
+    }
+  }
+}
+
+const pasos: [string, string][] = e.etapas.map((etapa, i) => {
+  const [titulo, texto] = describir(etapa, e.etapas[i + 1]);
+  return [titulo, torneo.descripciones[String(etapa.id)] ?? texto];
+});
+---
+
+<section class="section" id="formato">
+  <div class="container">
+    <header class="section__head">
+      <h2 class="section__title display">{torneo.textos.formato_titulo}</h2>
+      <p class="section__lead">{torneo.textos.formato_intro ?? "Cómo se juega el torneo, de la primera partida a la final."}</p>
+    </header>
+
+    {pasos.length === 0 && <p class="vacio">El formato todavía no está definido.</p>}
+    <ol class="pasos">
+      {
+        pasos.map(([titulo, texto], i) => (
+          <li class="paso cut">
+            <span class="paso__num display" aria-hidden="true">{i + 1}</span>
+            <h3 class="paso__titulo display">{titulo}</h3>
+            <p>{texto}</p>
+          </li>
+        ))
+      }
+    </ol>
+
+    {
+      torneo.reglas.length > 0 && (
+        <div class="reglas">
+          <h3 class="reglas__titulo display">Reglas</h3>
+          <ul>
+            {torneo.reglas.map((regla) => <li>{regla}</li>)}
+          </ul>
+        </div>
+      )
+    }
+  </div>
+</section>
+
+<style>
+  .pasos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+    gap: clamp(1rem, 2vw, 1.5rem);
+  }
+  .paso {
+    --cut: 18px;
+    position: relative;
+    padding: 1.6rem 1.6rem 1.8rem;
+    background: var(--panel);
+    overflow: hidden;
+  }
+  .paso__num {
+    position: absolute;
+    top: -0.6rem;
+    right: 0.8rem;
+    font-size: 8.5rem;
+    font-weight: 900;
+    line-height: 1;
+    color: transparent;
+    -webkit-text-stroke: 2px rgb(255 106 19 / 0.4);
+  }
+  .paso__titulo {
+    position: relative;
+    margin-bottom: 0.8rem;
+    font-size: 2.2rem;
+    font-weight: 900;
+    max-width: 12ch;
+  }
+  .paso p {
+    position: relative;
+    max-width: 36ch;
+    color: var(--muted);
+  }
+  .reglas {
+    display: grid;
+    grid-template-columns: minmax(140px, 220px) 1fr;
+    gap: 1.5rem 2.5rem;
+    margin-top: clamp(2.5rem, 5vw, 4rem);
+    padding-top: 2rem;
+    border-top: 1px solid var(--line);
+  }
+  .reglas__titulo {
+    font-size: 2.4rem;
+    font-weight: 900;
+  }
+  .reglas ul {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    max-width: 70ch;
+  }
+  .reglas li {
+    position: relative;
+    padding-left: 1.6rem;
+    color: #c9d0ea;
+  }
+  .reglas li::before {
+    content: "";
+    position: absolute;
+    left: 0.2rem;
+    top: 0.45em;
+    width: 0.35rem;
+    height: 0.9em;
+    background: var(--ki);
+    transform: skewX(-20deg);
+  }
+  @media (max-width: 720px) {
+    .reglas {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

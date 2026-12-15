@@ -1,0 +1,118 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Header from "./Header.astro";
+import Hero from "./Hero.astro";
+import Roster from "./Roster.astro";
+import Groups from "./Groups.astro";
+import Tabla from "./Tabla.astro";
+import Bracket from "./Bracket.astro";
+import Matches from "./Matches.astro";
+import Format from "./Format.astro";
+import Footer from "./Footer.astro";
+import { crearVista, NOMBRE_CORTO, type Estado } from "../lib/tipos";
+
+interface Props {
+  estado: Estado;
+  base: string;
+  versionUrl: string;
+}
+
+const { estado, base, versionUrl } = Astro.props;
+const v = crearVista(estado, base);
+const { torneo } = estado;
+const s = torneo.secciones;
+
+const repetidos = new Map<string, number>();
+for (const etapa of estado.etapas) repetidos.set(NOMBRE_CORTO[etapa.tipo], (repetidos.get(NOMBRE_CORTO[etapa.tipo]) ?? 0) + 1);
+const etiqueta = (tipo: string, nombre: string) => ((repetidos.get(NOMBRE_CORTO[tipo]) ?? 0) > 1 ? nombre : NOMBRE_CORTO[tipo]);
+
+const enlaces: [string, string][] = [["#inicio", "Inicio"]];
+if (s.inscritos) enlaces.push(["#inscritos", torneo.textos.inscritos_titulo]);
+if (s.etapas) for (const etapa of estado.etapas) enlaces.push([`#${v.ancla(etapa)}`, etiqueta(etapa.tipo, etapa.nombre)]);
+if (s.combates && estado.etapas.some((e) => e.generada)) enlaces.push(["#combates", torneo.textos.combates_titulo]);
+if (s.formato) enlaces.push(["#formato", torneo.textos.formato_titulo]);
+
+const claseEstado =
+  torneo.estado === "finalizado" || estado.campeon
+    ? "estado estado--fin"
+    : torneo.estado === "en_curso"
+      ? "estado estado--vivo"
+      : "estado";
+const ultima = estado.etapas.at(-1);
+const destino = s.etapas && ultima ? v.ancla(estado.etapas.find((e) => e.estado !== "completa" && e.generada) ?? ultima) : "inscritos";
+const titulo = `${torneo.kicker} · ${torneo.titulo}`;
+const descripcion = `${torneo.subtitulo ?? torneo.kicker}. Inscritos, cuadro y combates en vivo.`;
+---
+
+<Layout titulo={titulo} descripcion={descripcion} version={estado.version} versionUrl={versionUrl} imagen={torneo.portada?.url} noindex={estado.vista_previa}>
+  <Header marca={estado.sitio.marca} enlaces={enlaces} estado={{ texto: estado.fase_texto, clase: claseEstado }} inicio={base} />
+  {
+    estado.vista_previa && (
+      <p class="franja franja--previa" role="status">
+        Vista previa de un borrador: solo la ve quien tiene este enlace.
+      </p>
+    )
+  }
+  {torneo.textos.anuncio && <p class="franja" role="status">{torneo.textos.anuncio}</p>}
+  <main>
+    <Hero v={v} claseEstado={claseEstado} destino={destino} />
+    {s.inscritos && <Roster v={v} />}
+    {
+      s.etapas &&
+        estado.etapas.map((etapa, i) =>
+          etapa.tipo === "grupos" ? (
+            <Groups v={v} etapa={etapa} />
+          ) : etapa.tipo === "liga" || etapa.tipo === "suizo" ? (
+            <Tabla v={v} etapa={etapa} />
+          ) : (
+            <Bracket v={v} etapa={etapa} final={i === estado.etapas.length - 1} />
+          ),
+        )
+    }
+    {s.combates && estado.etapas.some((e) => e.generada) && <Matches v={v} />}
+    {s.formato && <Format v={v} />}
+  </main>
+  <Footer sitio={estado.sitio} marca={titulo} nota={torneo.textos.pie} actualizado={estado.actualizado} zona={v.zona} />
+
+  <dialog id="dialogo" class="dialogo" aria-label="Ficha del jugador">
+    <div class="dialogo__panel">
+      <button type="button" class="dialogo__cerrar" aria-label="Cerrar" data-cerrar>×</button>
+      <div data-dialogo-cuerpo></div>
+    </div>
+  </dialog>
+
+  <div class="aviso" data-aviso role="status" hidden>
+    <span>Hay novedades en el torneo</span>
+    <button type="button" class="btn btn--primary" data-recargar>Actualizar</button>
+    <button type="button" class="chip" data-descartar aria-label="Descartar aviso">×</button>
+  </div>
+</Layout>
+
+<style>
+  .franja {
+    position: relative;
+    z-index: 40;
+    margin-top: var(--header);
+    padding: 0.7rem var(--pad);
+    background: linear-gradient(90deg, var(--ki), var(--ki-hot));
+    color: #1a0a00;
+    font-weight: 700;
+    text-align: center;
+  }
+  .franja + .franja {
+    margin-top: 0;
+  }
+  .franja--previa {
+    background: repeating-linear-gradient(-45deg, #2b3566, #2b3566 14px, #222a52 14px, #222a52 28px);
+    color: var(--text);
+  }
+  .franja ~ main :global(.hero) {
+    margin-top: 0;
+  }
+</style>
+
+<script>
+  import "../scripts/dialogo";
+  import "../scripts/nav";
+  import "../scripts/vivo";
+</script>
