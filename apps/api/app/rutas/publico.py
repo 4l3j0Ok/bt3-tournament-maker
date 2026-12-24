@@ -9,13 +9,26 @@ from fastapi.responses import PlainTextResponse
 from sqlalchemy import select
 
 from ..config import ajustes
-from ..esquemas import EstadoPublico, PerfilJugador, Salon, Sitio, TorneoResumen, Version
+from ..esquemas import (
+    EstadoPublico,
+    InvitacionAceptar,
+    InvitacionPublica,
+    InvitacionRechazar,
+    PerfilJugador,
+    Salon,
+    Sitio,
+    TorneoResumen,
+    Version,
+)
 from ..modelos import Torneo
+from ..seguridad import limite_invitaciones
 from ..servicios import estado as svc
+from ..servicios import invitaciones as invs
 from ..servicios import jugadores as jug
 from ..servicios import mensajes
+from ..servicios.comun import NoEncontrado
 from ..servicios.comun import sitio as sitio_actual
-from .dependencias import DB, host_de
+from .dependencias import DB, host_de, ip_de
 
 router = APIRouter(prefix="/public", tags=["publico"])
 
@@ -86,6 +99,48 @@ def calendario(slug: str, request: Request, db: DB) -> PlainTextResponse:
         media_type="text/calendar; charset=utf-8",
         headers={"Content-Disposition": f'inline; filename="{t.slug}.ics"', "Cache-Control": "max-age=300"},
     )
+
+
+def _invitacion(db: DB, request: Request, token: str):
+    """Busca la invitación frenando a quien prueba códigos al azar. Revocadas y vencidas dan 410."""
+    clave = f"inv:{ip_de(request)}"
+    espera = limite_invitaciones.espera(clave)
+    if espera:
+        raise HTTPException(
+            status_code=429,
+            detail=f"Demasiados intentos. Espera {espera} segundos.",
+            headers={"Retry-After": str(espera)},
+        )
+    try:
+        inv = invs.por_token(db, token)
+    except NoEncontrado:
+        limite_invitaciones.fallo(clave)
+        raise
+    if invs.estado_de(inv) in ("revocada", "vencida"):
+        raise HTTPException(status_code=410, detail="invitacion_no_disponible")
+    return inv
+
+
+@router.get("/invitaciones/{token}", response_model=InvitacionPublica)
+def invitacion(token: str, request: Request, db: DB) -> InvitacionPublica:
+    inv = _invitacion(db, request, token)
+    invs.contar_visita(db, inv, request.headers.get("user-agent"))
+    db.commit()
+    return invs.publica(db, inv)
+
+
+@router.post("/invitaciones/{token}/aceptar", response_model=InvitacionPublica)
+def aceptar_invitacion(token: str, datos: InvitacionAceptar, request: Request, db: DB) -> InvitacionPublica:
+    inv = _invitacion(db, request, token)
+    invs.aceptar(db, inv, datos.apodo, datos.personaje_id)
+    return invs.publica(db, inv)
+
+
+@router.post("/invitaciones/{token}/rechazar", response_model=InvitacionPublica)
+def rechazar_invitacion(token: str, datos: InvitacionRechazar, request: Request, db: DB) -> InvitacionPublica:
+    inv = _invitacion(db, request, token)
+    invs.rechazar(db, inv, datos.motivo)
+    return invs.publica(db, inv)
 
 
 @router.get("/jugadores/{slug}", response_model=PerfilJugador)

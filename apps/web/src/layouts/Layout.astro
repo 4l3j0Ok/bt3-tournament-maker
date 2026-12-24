@@ -8,10 +8,15 @@ interface Props {
   version?: string;
   versionUrl?: string;
   imagen?: string;
+  imagenAncho?: number;
+  imagenAlto?: number;
+  imagenAlt?: string;
+  /** Dirección pública del enlace, si difiere de la que ve Astro detrás del proxy. */
+  canonica?: string;
   noindex?: boolean;
 }
 
-const { titulo, descripcion, version, versionUrl, imagen, noindex = false } = Astro.props;
+const { titulo, descripcion, version, versionUrl, imagen, imagenAncho, imagenAlto, imagenAlt, canonica, noindex = false } = Astro.props;
 const imagenAbsoluta = imagen ? new URL(imagen, Astro.url).href : undefined;
 ---
 
@@ -26,8 +31,15 @@ const imagenAbsoluta = imagen ? new URL(imagen, Astro.url).href : undefined;
     <meta property="og:title" content={titulo} />
     <meta property="og:description" content={descripcion} />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content={Astro.url.href} />
+    <meta property="og:url" content={canonica ?? Astro.url.href} />
+    <meta property="og:locale" content="es_AR" />
     {imagenAbsoluta && <meta property="og:image" content={imagenAbsoluta} />}
+    {imagenAbsoluta && imagenAncho && <meta property="og:image:width" content={String(imagenAncho)} />}
+    {imagenAbsoluta && imagenAlto && <meta property="og:image:height" content={String(imagenAlto)} />}
+    {imagenAbsoluta && imagenAlt && <meta property="og:image:alt" content={imagenAlt} />}
+    {imagenAbsoluta && <meta name="twitter:title" content={titulo} />}
+    {imagenAbsoluta && <meta name="twitter:description" content={descripcion} />}
+    {imagenAbsoluta && imagenAlt && <meta name="twitter:image:alt" content={imagenAlt} />}
     {imagenAbsoluta && <meta name="twitter:card" content="summary_large_image" />}
     {noindex && <meta name="robots" content="noindex, nofollow" />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />

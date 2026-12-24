@@ -42,6 +42,8 @@ services:
     environment:
       BT3_API_URL: http://api:8000
       BT3_SIN_PANEL: "1"
+      # Detrás de tu proxy inverso: usa la IP real para limitar intentos sobre códigos de invitación.
+      BT3_PROXY_CONFIABLE: "1"
     ports:
       - "${BT3_PUBLICO:-127.0.0.1:4321}:4321"
 

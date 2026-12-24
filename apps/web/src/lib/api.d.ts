@@ -123,6 +123,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/invitaciones/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Invitacion */
+        get: operations["invitacion_api_public_invitaciones__token__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/invitaciones/{token}/aceptar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aceptar Invitacion */
+        post: operations["aceptar_invitacion_api_public_invitaciones__token__aceptar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/invitaciones/{token}/rechazar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rechazar Invitacion */
+        post: operations["rechazar_invitacion_api_public_invitaciones__token__rechazar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/jugadores/{slug}": {
         parameters: {
             query?: never;
@@ -598,6 +649,93 @@ export interface paths {
         put?: never;
         /** Programar */
         post: operations["programar_api_admin_torneos__torneo_id__programar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/torneos/{torneo_id}/invitaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar Invitaciones */
+        get: operations["listar_invitaciones_api_admin_torneos__torneo_id__invitaciones_get"];
+        put?: never;
+        /** Crear Invitacion */
+        post: operations["crear_invitacion_api_admin_torneos__torneo_id__invitaciones_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/torneos/{torneo_id}/invitaciones/lote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Crear Invitaciones Lote */
+        post: operations["crear_invitaciones_lote_api_admin_torneos__torneo_id__invitaciones_lote_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/invitaciones/{invitacion_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Borrar Invitacion */
+        delete: operations["borrar_invitacion_api_admin_invitaciones__invitacion_id__delete"];
+        options?: never;
+        head?: never;
+        /** Editar Invitacion */
+        patch: operations["editar_invitacion_api_admin_invitaciones__invitacion_id__patch"];
+        trace?: never;
+    };
+    "/api/admin/invitaciones/{invitacion_id}/regenerar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Regenerar Invitacion */
+        post: operations["regenerar_invitacion_api_admin_invitaciones__invitacion_id__regenerar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/invitaciones/{invitacion_id}/reabrir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reabrir Invitacion */
+        post: operations["reabrir_invitacion_api_admin_invitaciones__invitacion_id__reabrir_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1628,6 +1766,178 @@ export interface components {
             /** Personaje Id */
             personaje_id?: number | null;
         };
+        /** InvitacionAceptar */
+        InvitacionAceptar: {
+            /** Apodo */
+            apodo?: string | null;
+            /** Personaje Id */
+            personaje_id?: number | null;
+        };
+        /** InvitacionAdmin */
+        InvitacionAdmin: {
+            /** Id */
+            id: number;
+            /** Torneo Id */
+            torneo_id: number;
+            /** Token */
+            token: string;
+            /** Destinatario */
+            destinatario: string;
+            /** Jugador Id */
+            jugador_id: number | null;
+            /** Organizador */
+            organizador: string;
+            /** Url */
+            url: string | null;
+            /** Imagen */
+            imagen: string | null;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            estado: "pendiente" | "aceptada" | "rechazada" | "vencida" | "revocada";
+            /**
+             * Creada
+             * Format: date-time
+             */
+            creada: string;
+            /** Creada Por */
+            creada_por: string | null;
+            /** Expira */
+            expira: string | null;
+            /** Respondida */
+            respondida: string | null;
+            /** Motivo */
+            motivo: string | null;
+            /** Inscripcion Id */
+            inscripcion_id: number | null;
+            /** Apodo */
+            apodo: string | null;
+            /** Personaje */
+            personaje: string | null;
+            /**
+             * Quitado
+             * @default false
+             */
+            quitado: boolean;
+            /** Visitas */
+            visitas: number;
+            /** Ultima Visita */
+            ultima_visita: string | null;
+        };
+        /** InvitacionCambio */
+        InvitacionCambio: {
+            /** Organizador */
+            organizador?: string | null;
+            /** Destinatario */
+            destinatario?: string | null;
+            /** Activa */
+            activa?: boolean | null;
+            /** Expira */
+            expira?: string | null;
+        };
+        /** InvitacionLote */
+        InvitacionLote: {
+            /** Destinatarios */
+            destinatarios: string[];
+            /** Organizador */
+            organizador: string;
+            /** Dias Validez */
+            dias_validez?: number | null;
+        };
+        /** InvitacionNueva */
+        InvitacionNueva: {
+            /** Destinatario */
+            destinatario: string;
+            /**
+             * Jugador Id
+             * @description Jugador del catálogo al que se invita. Si no se indica, se busca por apodo.
+             */
+            jugador_id?: number | null;
+            /** Organizador */
+            organizador: string;
+            /**
+             * Dias Validez
+             * @description Vacío = no vence.
+             */
+            dias_validez?: number | null;
+        };
+        /** InvitacionPublica */
+        InvitacionPublica: {
+            /** Token */
+            token: string;
+            /** Destinatario */
+            destinatario: string;
+            /** Organizador */
+            organizador: string;
+            /**
+             * Respuesta
+             * @enum {string}
+             */
+            respuesta: "pendiente" | "aceptada" | "rechazada";
+            /**
+             * Apodo Fijo
+             * @description Apodo del jugador del catálogo al que se invitó: no se puede cambiar.
+             */
+            apodo_fijo: string | null;
+            /**
+             * Cierre
+             * @description Por qué ya no se puede confirmar, si es el caso.
+             */
+            cierre: string | null;
+            /** Personajes */
+            personajes: components["schemas"]["PersonajePublico"][];
+            inscripcion: components["schemas"]["MiInscripcion"] | null;
+            /** Imagen */
+            imagen: string | null;
+            /** Base Publica */
+            base_publica: string | null;
+            /** Expira */
+            expira: string | null;
+            /** Marca */
+            marca: string;
+            /** Legal */
+            legal: string;
+            torneo: components["schemas"]["InvitacionTorneo"];
+        };
+        /** InvitacionRechazar */
+        InvitacionRechazar: {
+            /** Motivo */
+            motivo?: string | null;
+        };
+        /** InvitacionTorneo */
+        InvitacionTorneo: {
+            /** Titulo */
+            titulo: string;
+            /** Kicker */
+            kicker: string;
+            /** Subtitulo */
+            subtitulo: string | null;
+            /** Slug */
+            slug: string;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            estado: "borrador" | "inscripciones" | "en_curso" | "finalizado";
+            /** Es Actual */
+            es_actual: boolean;
+            /** Publico */
+            publico: boolean;
+            /** Fecha Inicio */
+            fecha_inicio: string | null;
+            /** Zona Horaria */
+            zona_horaria: string;
+            /** Lugar */
+            lugar: string | null;
+            /** Cupos */
+            cupos: number;
+            /** Inscritos */
+            inscritos: number;
+            portada: components["schemas"]["Imagen"] | null;
+            /** Formato */
+            formato: string[];
+        };
         /** JugadorAdmin */
         JugadorAdmin: {
             /** Id */
@@ -1739,6 +2049,15 @@ export interface components {
              */
             provisional: boolean;
         };
+        /** ListaInvitaciones */
+        ListaInvitaciones: {
+            /** Invitaciones */
+            invitaciones: components["schemas"]["InvitacionAdmin"][];
+            /** Organizador Sugerido */
+            organizador_sugerido: string;
+            /** Base Publica */
+            base_publica: string | null;
+        };
         /** Login */
         Login: {
             /** Usuario */
@@ -1753,6 +2072,13 @@ export interface components {
             /** Texto */
             texto: string;
         };
+        /** LoteInvitaciones */
+        LoteInvitaciones: {
+            /** Creadas */
+            creadas: components["schemas"]["InvitacionAdmin"][];
+            /** Omitidas */
+            omitidas: string[];
+        };
         /** LoteResultado */
         LoteResultado: {
             /** Inscritos */
@@ -1766,6 +2092,12 @@ export interface components {
         Mensaje: {
             /** Texto */
             texto: string;
+        };
+        /** MiInscripcion */
+        MiInscripcion: {
+            /** Apodo */
+            apodo: string;
+            personaje: components["schemas"]["PersonajePublico"] | null;
         };
         /** Objetivo */
         Objetivo: {
@@ -2598,6 +2930,107 @@ export interface operations {
                 };
                 content: {
                     "text/plain": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    invitacion_api_public_invitaciones__token__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitacionPublica"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aceptar_invitacion_api_public_invitaciones__token__aceptar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitacionAceptar"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitacionPublica"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rechazar_invitacion_api_public_invitaciones__token__rechazar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitacionRechazar"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitacionPublica"];
                 };
             };
             /** @description Validation Error */
@@ -3550,6 +3983,233 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TorneoAdmin"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_invitaciones_api_admin_torneos__torneo_id__invitaciones_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                torneo_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaInvitaciones"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    crear_invitacion_api_admin_torneos__torneo_id__invitaciones_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                torneo_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitacionNueva"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitacionAdmin"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    crear_invitaciones_lote_api_admin_torneos__torneo_id__invitaciones_lote_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                torneo_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitacionLote"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoteInvitaciones"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    borrar_invitacion_api_admin_invitaciones__invitacion_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invitacion_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    editar_invitacion_api_admin_invitaciones__invitacion_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invitacion_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitacionCambio"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitacionAdmin"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    regenerar_invitacion_api_admin_invitaciones__invitacion_id__regenerar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invitacion_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitacionAdmin"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reabrir_invitacion_api_admin_invitaciones__invitacion_id__reabrir_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invitacion_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitacionAdmin"];
                 };
             };
             /** @description Validation Error */

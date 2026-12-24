@@ -534,3 +534,114 @@ class LoteResultado(Salida):
     inscritos: list[str]
     creados: list[str]
     omitidos: list[str]
+
+
+# ── invitaciones ────────────────────────────────────────────────────────────
+EstadoInvitacion = Literal["pendiente", "aceptada", "rechazada", "vencida", "revocada"]
+Respuesta = Literal["pendiente", "aceptada", "rechazada"]
+
+
+class InvitacionNueva(BaseModel):
+    destinatario: str = Field(min_length=1, max_length=60)
+    jugador_id: int | None = Field(
+        None, description="Jugador del catálogo al que se invita. Si no se indica, se busca por apodo."
+    )
+    organizador: str = Field(min_length=1, max_length=60)
+    dias_validez: int | None = Field(None, ge=1, le=365, description="Vacío = no vence.")
+
+
+class InvitacionLote(BaseModel):
+    destinatarios: list[str] = Field(min_length=1, max_length=60)
+    organizador: str = Field(min_length=1, max_length=60)
+    dias_validez: int | None = Field(None, ge=1, le=365)
+
+
+class InvitacionCambio(BaseModel):
+    organizador: str | None = Field(None, min_length=1, max_length=60)
+    destinatario: str | None = Field(None, min_length=1, max_length=60)
+    activa: bool | None = None
+    expira: datetime | None = None
+
+
+class InvitacionAdmin(Salida):
+    id: int
+    torneo_id: int
+    token: str
+    destinatario: str
+    jugador_id: int | None = None
+    organizador: str
+    url: str | None = None
+    imagen: str | None = None
+    estado: EstadoInvitacion
+    creada: datetime
+    creada_por: str | None = None
+    expira: datetime | None = None
+    respondida: datetime | None = None
+    motivo: str | None = None
+    inscripcion_id: int | None = None
+    apodo: str | None = None
+    personaje: str | None = None
+    quitado: bool = False
+    visitas: int
+    ultima_visita: datetime | None = None
+
+
+class ListaInvitaciones(Salida):
+    invitaciones: list[InvitacionAdmin]
+    organizador_sugerido: str
+    base_publica: str | None = None
+
+
+class LoteInvitaciones(Salida):
+    creadas: list[InvitacionAdmin]
+    omitidas: list[str]
+
+
+class InvitacionAceptar(BaseModel):
+    apodo: str | None = Field(None, max_length=60)
+    personaje_id: int | None = None
+
+
+class InvitacionRechazar(BaseModel):
+    motivo: str | None = Field(None, max_length=200)
+
+
+class InvitacionTorneo(Salida):
+    titulo: str
+    kicker: str
+    subtitulo: str | None = None
+    slug: str
+    estado: EstadoTorneo
+    es_actual: bool
+    publico: bool
+    fecha_inicio: datetime | None = None
+    zona_horaria: str
+    lugar: str | None = None
+    cupos: int
+    inscritos: int
+    portada: Imagen | None = None
+    formato: list[str]
+
+
+class MiInscripcion(Salida):
+    apodo: str
+    personaje: PersonajePublico | None = None
+
+
+class InvitacionPublica(Salida):
+    token: str
+    destinatario: str
+    organizador: str
+    respuesta: Respuesta
+    apodo_fijo: str | None = Field(
+        None, description="Apodo del jugador del catálogo al que se invitó: no se puede cambiar."
+    )
+    cierre: str | None = Field(None, description="Por qué ya no se puede confirmar, si es el caso.")
+    personajes: list[PersonajePublico]
+    inscripcion: MiInscripcion | None = None
+    imagen: str | None = None
+    base_publica: str | None = None
+    expira: datetime | None = None
+    marca: str
+    legal: str
+    torneo: InvitacionTorneo

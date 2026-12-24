@@ -154,3 +154,7 @@ class LimiteIntentos:
 
 
 limite_login = LimiteIntentos()
+
+# Códigos de invitación inexistentes: más holgado que el login, pero frena a quien adivina códigos.
+limite_invitaciones = LimiteIntentos()
+limite_invitaciones.PERMITIDOS = 15

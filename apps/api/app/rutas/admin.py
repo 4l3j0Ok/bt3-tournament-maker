@@ -27,10 +27,16 @@ from ..esquemas import (
     InscripcionAdmin,
     InscripcionCambio,
     InscripcionNueva,
+    InvitacionAdmin,
+    InvitacionCambio,
+    InvitacionLote,
+    InvitacionNueva,
     JugadorAdmin,
     JugadorCambio,
     JugadorNuevo,
+    ListaInvitaciones,
     Lote,
+    LoteInvitaciones,
     LoteResultado,
     Mensaje,
     Orden,
@@ -53,10 +59,11 @@ from ..esquemas import (
     TorneoFila,
     TorneoNuevo,
 )
-from ..modelos import Ajuste, Auditoria, Etapa, Inscripcion, Jugador, Personaje, Torneo
+from ..modelos import Ajuste, Auditoria, Etapa, Inscripcion, Invitacion, Jugador, Personaje, Torneo
 from ..motor import PLANTILLAS, validar_config
 from ..servicios import estado as svc
 from ..servicios import estructura, jugadores, mensajes, partidos, respaldos, torneos
+from ..servicios import invitaciones as invs
 from ..servicios.comun import (
     Conflicto,
     Invalido,
@@ -312,6 +319,7 @@ def borrar_torneo(torneo_id: int, yo: Yo, db: DB) -> None:
     t = _torneo(db, torneo_id)
     respaldos.crear("borrado")
     auditar(db, yo, "borrar", "torneo", t.id, f"Torneo borrado: {t.titulo}")
+    invs.borrar_archivos_de(t)
     db.delete(t)
     db.commit()
 
@@ -411,6 +419,103 @@ def programar(torneo_id: int, datos: Programar, yo: Yo, db: DB) -> TorneoAdmin:
     partidos.programar(db, yo, torneo_id, datos.partidos, datos.inicio, datos.intervalo_min)
     db.commit()
     return torneo_admin(db, torneo_id)
+
+
+# ── invitaciones ────────────────────────────────────────────────────────────
+def _invitacion(db: DB, invitacion_id: int) -> Invitacion:
+    inv = db.get(Invitacion, invitacion_id)
+    if inv is None:
+        raise NoEncontrado("Invitación")
+    return inv
+
+
+@router.get("/torneos/{torneo_id}/invitaciones", response_model=ListaInvitaciones)
+def listar_invitaciones(torneo_id: int, yo: Yo, db: DB) -> ListaInvitaciones:
+    _torneo(db, torneo_id)
+    return ListaInvitaciones(
+        invitaciones=[invs.admin_modelo(i) for i in invs.listar(db, torneo_id)],
+        organizador_sugerido=invs.organizador_sugerido(db),
+        base_publica=ajustes().url_publica or None,
+    )
+
+
+@router.post("/torneos/{torneo_id}/invitaciones", response_model=InvitacionAdmin, status_code=201)
+def crear_invitacion(torneo_id: int, datos: InvitacionNueva, yo: Yo, db: DB) -> InvitacionAdmin:
+    inv = invs.crear(
+        db, yo, torneo_id, datos.destinatario, datos.jugador_id, datos.organizador, datos.dias_validez
+    )
+    auditar(
+        db, yo, "invitacion", "invitacion", inv.id, f"Invitación creada para {inv.destinatario}", torneo_id
+    )
+    db.commit()
+    return invs.admin_modelo(inv)
+
+
+@router.post("/torneos/{torneo_id}/invitaciones/lote", response_model=LoteInvitaciones, status_code=201)
+def crear_invitaciones_lote(torneo_id: int, datos: InvitacionLote, yo: Yo, db: DB) -> LoteInvitaciones:
+    creadas, omitidas = invs.crear_lote(
+        db, yo, torneo_id, datos.destinatarios, datos.organizador, datos.dias_validez
+    )
+    auditar(
+        db, yo, "invitacion", "torneo", torneo_id, f"{len(creadas)} invitaciones creadas en lote", torneo_id
+    )
+    db.commit()
+    return LoteInvitaciones(creadas=[invs.admin_modelo(i) for i in creadas], omitidas=omitidas)
+
+
+@router.patch("/invitaciones/{invitacion_id}", response_model=InvitacionAdmin)
+def editar_invitacion(invitacion_id: int, datos: InvitacionCambio, yo: Yo, db: DB) -> InvitacionAdmin:
+    inv = _invitacion(db, invitacion_id)
+    cambios = datos.model_dump(exclude_unset=True)
+    invs.cambiar(db, inv, cambios)
+    resumen = f"Invitación de {inv.destinatario} editada ({', '.join(cambios) or 'sin cambios'})"
+    auditar(db, yo, "invitacion", "invitacion", inv.id, resumen, inv.torneo_id)
+    db.commit()
+    return invs.admin_modelo(inv)
+
+
+@router.post("/invitaciones/{invitacion_id}/regenerar", response_model=InvitacionAdmin)
+def regenerar_invitacion(invitacion_id: int, yo: Yo, db: DB) -> InvitacionAdmin:
+    inv = _invitacion(db, invitacion_id)
+    invs.regenerar(db, inv)
+    auditar(
+        db,
+        yo,
+        "invitacion",
+        "invitacion",
+        inv.id,
+        f"Imagen de la invitación de {inv.destinatario} regenerada",
+        inv.torneo_id,
+    )
+    db.commit()
+    return invs.admin_modelo(inv)
+
+
+@router.post("/invitaciones/{invitacion_id}/reabrir", response_model=InvitacionAdmin)
+def reabrir_invitacion(invitacion_id: int, yo: Yo, db: DB) -> InvitacionAdmin:
+    inv = _invitacion(db, invitacion_id)
+    invs.reabrir(db, inv)
+    auditar(
+        db,
+        yo,
+        "invitacion",
+        "invitacion",
+        inv.id,
+        f"Invitación de {inv.destinatario} reabierta",
+        inv.torneo_id,
+    )
+    db.commit()
+    return invs.admin_modelo(inv)
+
+
+@router.delete("/invitaciones/{invitacion_id}", status_code=204)
+def borrar_invitacion(invitacion_id: int, yo: Yo, db: DB) -> None:
+    inv = _invitacion(db, invitacion_id)
+    auditar(
+        db, yo, "invitacion", "invitacion", inv.id, f"Invitación de {inv.destinatario} borrada", inv.torneo_id
+    )
+    invs.borrar(db, inv)
+    db.commit()
 
 
 # ── etapas ──────────────────────────────────────────────────────────────────
@@ -670,9 +775,7 @@ def auditoria(yo: Yo, db: DB, limite: int = 200) -> list[AuditoriaFila]:
 @router.get("/jugadores", response_model=list[JugadorAdmin])
 def listar_jugadores(yo: Yo, db: DB, archivados: bool = False) -> list[JugadorAdmin]:
     conteo = dict(
-        db.execute(select(Inscripcion.jugador_id, func.count()).group_by(Inscripcion.jugador_id))
-        .tuples()
-        .all()
+        db.execute(select(Inscripcion.jugador_id, func.count()).group_by(Inscripcion.jugador_id)).all()
     )
     consulta = select(Jugador).order_by(func.lower(Jugador.apodo))
     if not archivados:

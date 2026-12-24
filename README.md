@@ -51,10 +51,36 @@ Detalles que cuida el motor:
 - **Inscritos:** desde el catálogo, nuevos o pegando una lista («Apodo, Personaje»), semillas arrastrando o sorteadas, personaje por torneo, retiros.
 - **Partidos:** carga de resultados con un toque (pensada para el móvil), W.O., fecha, nota pública, «en vivo», programación en bloque, deshacer.
 - **Datos y textos:** título, kicker, subtítulo, fecha, zona horaria, lugar, cupos, enlace de inscripción, portada con recorte, anuncio destacado, títulos e introducciones de cada sección, secciones visibles y reglas.
+- **Invitaciones:** una invitación personal por persona (`/i/<código>`), que se responde una sola vez. Se crean de a una o pegando una lista de nombres, y el panel muestra quién está pendiente, quién confirmó (con su apodo y personaje) y quién rechazó (con su motivo). Al pegar el enlace en WhatsApp, Telegram, Discord, etc. se ve una tarjeta con el logo, el fondo del torneo, «Invitación personal para …», «Estás invitado a un nuevo torneo», el nombre, la fecha, el lugar y «Organizado por …». La imagen (1200×630, menos de 280 KB) se genera al crear la invitación.
 - **Compartir:** mensajes listos para WhatsApp (próximos combates, resultados, tablas), enlace público y calendario `.ics` para suscribirse.
 - **Jugadores:** catálogo global con foto (recorte), color del aura, bio, datos privados, archivar y fusionar duplicados.
 - **Personajes:** catálogo con arte propio y alias (para reconocer «Frieza» como Freezer).
 - **Ajustes:** usuario y contraseña, doble factor (TOTP), sesiones abiertas, datos del sitio, respaldos y registro de actividad.
+
+## Invitaciones
+
+Cada invitación es **para una persona** (el panel pide para quién es) y tiene su propio enlace. Es de **un solo uso**: se responde una vez, confirmando o rechazando.
+
+- **Confirmar** inscribe a la persona en el momento, con el apodo y el personaje que elija (opcional). Se puede confirmar mientras haya cupos y el torneo no haya sorteado su primera etapa (o terminado). Si ya no se puede, la página lo explica y solo deja rechazar.
+- **Rechazar** deja un motivo opcional que ve el organizador.
+- Después de responder, el enlace solo muestra el resultado. Si alguien rechazó por error, el organizador la **reabre** desde el panel (también cuando alguien confirmó y luego fue quitado del torneo).
+- Se puede **revocar** (deja de funcionar y se borra la imagen), poner un **vencimiento**, **regenerar la imagen** si cambió el torneo, y cambiar el organizador o el nombre mientras esté pendiente.
+
+### Cómo se garantiza «uno por persona»
+
+- **Una invitación vigente por persona y torneo.** No se puede invitar dos veces al mismo nombre (sin distinguir mayúsculas), ni a alguien ya inscrito, ni a un mismo jugador del catálogo.
+- **Si el nombre coincide con un jugador del catálogo**, la invitación queda vinculada a él: al confirmar se inscribe ese jugador, con su historial, y su apodo no se puede cambiar. Nunca se duplica.
+- **Persona nueva:** al confirmar elige su apodo. Si ya lo usa otro jugador del catálogo, se rechaza y debe elegir otro: nadie puede quedarse con el perfil de otro escribiendo su nombre.
+- **El primer clic gana.** El paso de «pendiente» a «respondida» es una sola actualización condicional en la base de datos, y la inscripción ocurre en la misma transacción: si falla algo, la invitación sigue pendiente. Varias confirmaciones simultáneas o un doble clic inscriben una sola vez (hay una prueba que lanza 8 a la vez).
+- Los lugares no se reservan por invitación enviada: se dan por orden de confirmación. El panel avisa si hay más pendientes que lugares libres.
+
+### Detalles técnicos
+
+- Las metaetiquetas Open Graph (`og:image` de 1200×630, `og:title`, `og:description`) apuntan a la imagen generada, con dirección absoluta a partir de `BT3_URL_PUBLICA`. Si no está definida, se usa la dirección con la que se pidió la página.
+- La imagen usa la portada del torneo como fondo y, si no tiene, el arte por defecto. Se genera con los datos del momento; «Regenerar imagen» crea un archivo nuevo para esquivar cachés. Las apps de mensajería guardan la previsualización por enlace un tiempo.
+- La página pública no muestra inscritos ni cuadro, y sirve también para torneos en borrador.
+- El código tiene 64 bits aleatorios. La API frena a quien prueba códigos al azar (15 intentos fallidos por IP y espera creciente). Detrás de un proxy, el contenedor `web` usa la IP real que añade el proxy (`BT3_PROXY_CONFIABLE=1`, ya puesto en `compose.yaml`).
+- Revocada o vencida: 410. Código inexistente: 404.
 
 ## Seguridad
 
@@ -154,5 +180,7 @@ Muestra formato, píxeles, peso, bits por píxel, **resolución efectiva**, niti
 - Budokai Tenkaichi 3 es de PS2/Wii (480p): no existen imágenes HD reales del juego, solo ampliaciones.
 
 ## Créditos de las imágenes
+
+Las tipografías Barlow y Barlow Condensed (imagen de las invitaciones) son de Jeremy Tribby, con licencia SIL OFL (`apps/api/app/semillas/fuentes/`).
 
 Los renders de personajes son de *Dragon Ball: Sparking! Zero* (el sucesor de Budokai Tenkaichi), descargados de [Dragon Ball Wiki](https://dragonball.fandom.com) en su versión original sin pérdida. La portada y el fondo de las llaves son arte oficial de *Sparking! Zero* de la web de Bandai Namco. Dragon Ball pertenece a Bird Studio, Shueisha y Toei Animation; el juego, a Bandai Namco. Es un sitio de fans, sin fines de lucro, para un torneo entre amigos.

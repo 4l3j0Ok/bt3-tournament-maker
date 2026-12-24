@@ -26,10 +26,10 @@ export class ErrorApi extends Error {
   }
 }
 
-export async function api<T>(ruta: string): Promise<T> {
+export async function api<T>(ruta: string, cabeceras: Record<string, string> = {}): Promise<T> {
   let respuesta: Response;
   try {
-    respuesta = await fetch(`${API_URL}${ruta}`, { headers: { accept: "application/json" } });
+    respuesta = await fetch(`${API_URL}${ruta}`, { headers: { accept: "application/json", ...cabeceras } });
   } catch (error) {
     throw new ErrorApi(503, `No se pudo conectar con la API (${API_URL}): ${String(error)}`);
   }
@@ -46,6 +46,12 @@ export async function api<T>(ruta: string): Promise<T> {
   return (await respuesta.json()) as T;
 }
 
+/**
+ * Con un proxy inverso delante (bt3.alejoide.com), el último valor de X-Forwarded-For lo agregó el proxy:
+ * es la IP real de la persona. Solo se confía en él si BT3_PROXY_CONFIABLE=1, porque quien llegue directo puede falsearlo.
+ */
+const CONFIAR_PROXY: boolean = process.env.BT3_PROXY_CONFIABLE === "1";
+
 const SALTAR = new Set(["host", "connection", "content-length", "transfer-encoding", "keep-alive", "upgrade"]);
 
 /** Reenvía la petición a la API con el host real, para que la API aplique las mismas reglas. */
@@ -58,7 +64,9 @@ export async function reenviar(request: Request, ruta: string, ip: string | unde
   });
   cabeceras.set("x-forwarded-host", request.headers.get("host") ?? origen.host);
   cabeceras.set("x-forwarded-proto", origen.protocol.replace(":", ""));
-  if (ip) cabeceras.set("x-forwarded-for", ip);
+  const delProxy = CONFIAR_PROXY ? request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() : undefined;
+  const origenIp = delProxy || ip;
+  if (origenIp) cabeceras.set("x-forwarded-for", origenIp);
   const conCuerpo = !["GET", "HEAD"].includes(request.method);
   let respuesta: Response;
   try {

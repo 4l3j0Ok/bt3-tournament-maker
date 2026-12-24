@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app.config import ajustes  # noqa: E402
 from app.db import nueva_sesion  # noqa: E402
 from app.main import crear_app  # noqa: E402
-from app.seguridad import limite_login  # noqa: E402
+from app.seguridad import limite_invitaciones, limite_login  # noqa: E402
 from app.servicios.sembrar import crear_admin  # noqa: E402
 
 USUARIO = "admin-prueba"
@@ -34,6 +34,7 @@ def app():
 @pytest.fixture
 def cliente(app) -> Iterator[TestClient]:
     limite_login.limpiar()
+    limite_invitaciones.limpiar()
     with TestClient(app, base_url="http://admin.local") as c:
         yield c
 

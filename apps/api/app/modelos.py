@@ -104,6 +104,9 @@ class Torneo(Base):
     inscripciones: Mapped[list[Inscripcion]] = relationship(
         back_populates="torneo", cascade="all, delete-orphan"
     )
+    invitaciones: Mapped[list[Invitacion]] = relationship(
+        back_populates="torneo", order_by="Invitacion.id.desc()", cascade="all, delete-orphan"
+    )
 
     __table_args__ = (
         Index("uq_torneo_actual", "es_actual", unique=True, sqlite_where=text("es_actual = 1")),
@@ -180,6 +183,30 @@ class Partido(Base):
     etapa: Mapped[Etapa] = relationship(back_populates="partidos")
 
     __table_args__ = (UniqueConstraint("etapa_id", "clave", name="uq_partido_clave"),)
+
+
+class Invitacion(Base):
+    __tablename__ = "invitacion"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    torneo_id: Mapped[int] = mapped_column(ForeignKey("torneo.id", ondelete="CASCADE"), index=True)
+    token: Mapped[str] = mapped_column(String(24), unique=True)
+    destinatario: Mapped[str] = mapped_column(String(60), default="")
+    jugador_id: Mapped[int | None] = mapped_column(ForeignKey("jugador.id", ondelete="SET NULL"))
+    organizador: Mapped[str] = mapped_column(String(60))
+    respuesta: Mapped[str] = mapped_column(String(10), default="pendiente")
+    respondida: Mapped[datetime | None]
+    motivo: Mapped[str | None] = mapped_column(String(200))
+    inscripcion_id: Mapped[int | None] = mapped_column(ForeignKey("inscripcion.id", ondelete="SET NULL"))
+    imagen: Mapped[str | None] = mapped_column(String(120))
+    creada_por: Mapped[str | None] = mapped_column(String(64))
+    creada: Mapped[datetime] = mapped_column(default=ahora)
+    expira: Mapped[datetime | None]
+    activa: Mapped[bool] = mapped_column(default=True)
+    visitas: Mapped[int] = mapped_column(default=0)
+    ultima_visita: Mapped[datetime | None]
+    torneo: Mapped[Torneo] = relationship(back_populates="invitaciones")
+    jugador: Mapped[Jugador | None] = relationship(lazy="joined")
+    inscripcion: Mapped[Inscripcion | None] = relationship(lazy="joined")
 
 
 class Auditoria(Base):

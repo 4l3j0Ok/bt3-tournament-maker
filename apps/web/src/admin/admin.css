@@ -1475,3 +1475,65 @@ textarea.entrada {
   height: 200px;
   border-radius: 8px;
 }
+
+/* invitaciones */
+.invitaciones {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.invitaciones > li {
+  display: grid;
+  grid-template-columns: minmax(0, 240px) minmax(0, 1fr);
+  gap: 1rem;
+  padding: 0.8rem;
+  border-radius: 12px;
+  background: var(--a-panel-2);
+}
+.invitacion--inactiva {
+  opacity: 0.7;
+}
+.invitacion__img {
+  width: 100%;
+  aspect-ratio: 1200 / 630;
+  object-fit: cover;
+  border-radius: 8px;
+  background: #0a0f20;
+}
+.invitacion__img--vacia {
+  display: grid;
+  place-items: center;
+  color: var(--dim);
+  font-size: 0.85rem;
+}
+.invitacion__info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+}
+.invitacion__url {
+  overflow-wrap: anywhere;
+  color: var(--aura);
+  font-size: 0.85rem;
+}
+.invitacion__info small {
+  color: var(--dim);
+}
+@media (max-width: 640px) {
+  .invitaciones > li {
+    grid-template-columns: 1fr;
+  }
+}
+.invitacion__para {
+  font-size: 1.15rem;
+}
+.invitacion__cat {
+  color: var(--dim);
+}
+.invitacion__nota--ok {
+  color: var(--win);
+}
+.invitacion__nota--no {
+  color: #ffb3bb;
+}
