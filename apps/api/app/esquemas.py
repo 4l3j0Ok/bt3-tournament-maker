@@ -98,6 +98,8 @@ class Sitio(Salida):
         "Dragon Ball es propiedad de Bird Studio, Shueisha y Toei Animation. "
         "Imágenes de Dragon Ball: Sparking! Zero © Bandai Namco. Sitio de fans."
     )
+    descarga_url: str = ""
+    discord_url: str = ""
 
 
 class EstadoPublico(Calculo):
@@ -394,6 +396,8 @@ class SitioCambio(BaseModel):
     marca: str | None = Field(None, max_length=12)
     descripcion: str | None = Field(None, max_length=300)
     legal: str | None = Field(None, max_length=600)
+    descarga_url: str | None = Field(None, max_length=500, pattern=r"^(https?://\S+)?$")
+    discord_url: str | None = Field(None, max_length=500, pattern=r"^(https?://\S+)?$")
 
 
 # ── respuestas del panel ────────────────────────────────────────────────────

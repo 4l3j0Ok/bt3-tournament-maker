@@ -1,0 +1,111 @@
+---
+import Pagina from "../components/Pagina.astro";
+import { api } from "../lib/servidor";
+import type { Sitio } from "../lib/tipos";
+
+const sitio = await api<Sitio>("/api/public/sitio");
+Astro.response.headers.set("Cache-Control", "no-store");
+const enlace = sitio.descarga_url || null;
+---
+
+<Pagina titulo="Descargar el juego" descripcion="Cómo descargar, descomprimir y abrir BT3Rebuild en Windows." sitio={sitio}>
+  <section class="section">
+    <div class="container guia">
+      <header class="section__head">
+        <h1 class="section__title display">Descargar el juego</h1>
+        <p class="section__lead">BT3Rebuild para Windows de 64 bits: Budokai Tenkaichi 3 en la PC, para practicar antes del torneo.</p>
+      </header>
+
+      <p class="aviso-copia">
+        La descarga <b>no incluye el juego</b>. Necesitas la imagen de tu propio disco:{" "}
+        <i>Dragon Ball Z: Budokai Tenkaichi 3</i> de Wii, versión de EE. UU. (Rev 1), en formato <code>.rvz</code>.
+      </p>
+
+      <ol class="pasos">
+        <li>
+          <h2 class="display">Descarga</h2>
+          <p>Baja el archivo <code>.zip</code>. Pesa unos 700 MB y necesitas cerca de 8 GB libres en total.</p>
+          {enlace ? (
+            <p><a class="btn btn--primary" href={enlace} rel="noopener noreferrer">Descargar BT3Rebuild</a></p>
+          ) : (
+            <p class="vacio">El enlace de descarga todavía no está disponible.</p>
+          )}
+        </li>
+        <li>
+          <h2 class="display">Descomprime</h2>
+          <p>
+            Crea una carpeta <code>BT3Rebuild</code> (por ejemplo en <code>Documentos</code>). Haz clic derecho sobre el{" "}
+            <code>.zip</code>, elige <b>Extraer todo…</b> y selecciona esa carpeta. También sirve 7-Zip.
+          </p>
+          <p>No abras el juego desde dentro del <code>.zip</code>: no va a funcionar.</p>
+        </li>
+        <li>
+          <h2 class="display">Agrega tu copia del juego</h2>
+          <p>Copia tu archivo <code>.rvz</code> dentro de la carpeta, al lado de <code>BT3Rebuild.exe</code>.</p>
+        </li>
+        <li>
+          <h2 class="display">Juega</h2>
+          <p>Abre <code>BT3Rebuild.exe</code>. Si te pide la imagen del disco, elige el archivo que copiaste.</p>
+          <p>El idioma se cambia en las opciones del juego. Para jugar en línea, permite el acceso cuando lo pida el firewall.</p>
+        </li>
+      </ol>
+
+      {sitio.discord_url && (
+        <p class="discord">
+          ¿Problemas con el juego? Pregunta a sus creadores.
+          <a class="btn" href={sitio.discord_url} target="_blank" rel="noopener noreferrer">Discord del port</a>
+        </p>
+      )}
+    </div>
+  </section>
+</Pagina>
+
+<style>
+  .guia {
+    max-width: 760px;
+  }
+  .aviso-copia {
+    margin-bottom: 1.5rem;
+    padding: 0.9rem 1.1rem;
+    background: rgb(255 106 19 / 0.12);
+    border-left: 4px solid var(--ki);
+  }
+  .pasos {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 0;
+    list-style: none;
+    counter-reset: paso;
+  }
+  .pasos li {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.6rem;
+    padding: 1.2rem 1.4rem;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    counter-increment: paso;
+  }
+  .pasos h2 {
+    font-size: 1.8rem;
+    font-weight: 900;
+    text-transform: uppercase;
+  }
+  .pasos h2::before {
+    content: counter(paso) ". ";
+    color: var(--ki-hot);
+  }
+  .discord {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.8rem;
+    margin-top: 1.5rem;
+  }
+  code {
+    color: var(--aura);
+    overflow-wrap: anywhere;
+  }
+</style>

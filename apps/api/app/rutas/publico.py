@@ -145,7 +145,9 @@ async def aceptar_invitacion(
         limite = ajustes().max_subida_mb * 1024 * 1024
         datos = await foto.read(limite + 1)
         if len(datos) > limite:
-            raise HTTPException(status_code=422, detail=f"La imagen pesa más de {ajustes().max_subida_mb} MB.")
+            raise HTTPException(
+                status_code=422, detail=f"La imagen pesa más de {ajustes().max_subida_mb} MB."
+            )
     invs.aceptar(db, inv, apodo, personaje_id, bio, datos, foto.filename if datos else None)
     return invs.publica(db, inv)
 

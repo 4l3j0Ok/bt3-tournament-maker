@@ -3,7 +3,7 @@ import Pagina from "../components/Pagina.astro";
 import { api } from "../lib/servidor";
 import type { Sitio } from "../lib/tipos";
 
-let sitio: Sitio = { nombre: "Torneo BT3", marca: "BT3", descripcion: "", legal: "" };
+let sitio: Sitio = { nombre: "Torneo BT3", marca: "BT3", descripcion: "", legal: "", descarga_url: "", discord_url: "" };
 try {
   sitio = await api<Sitio>("/api/public/sitio");
 } catch {

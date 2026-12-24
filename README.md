@@ -87,6 +87,10 @@ Cada invitación es **para una persona** (el panel pide para quién es) y tiene 
 - El código tiene 64 bits aleatorios. La API frena a quien prueba códigos al azar (15 intentos fallidos por IP y espera creciente). Detrás de un proxy, el contenedor `web` usa la IP real que añade el proxy (`BT3_PROXY_CONFIABLE=1`, ya puesto en `compose.yaml`).
 - Revocada o vencida: 410. Código inexistente: 404.
 
+## Descargar el juego
+
+`/descargar` explica cómo instalar BT3Rebuild (sin el juego: cada uno usa la imagen de su propio disco). El enlace de descarga y el del Discord de los creadores del port se cargan en *Ajustes › Datos del sitio*.
+
 ## Seguridad
 
 - **El panel solo responde por NetBird.** El contenedor público (`web`) arranca con `BT3_SIN_PANEL=1` y devuelve 404 en `/admin` y `/api/admin` aunque se falsee la cabecera `Host`. El contenedor `panel` se publica solo en la IP de NetBird, y tanto Astro como FastAPI comprueban que el host esté en `BT3_HOSTS_ADMIN`.

@@ -31,6 +31,7 @@ if (s.inscritos) enlaces.push(["#inscritos", torneo.textos.inscritos_titulo]);
 if (s.etapas) for (const etapa of estado.etapas) enlaces.push([`#${v.ancla(etapa)}`, etiqueta(etapa.tipo, etapa.nombre)]);
 if (s.combates && estado.etapas.some((e) => e.generada)) enlaces.push(["#combates", torneo.textos.combates_titulo]);
 if (s.formato) enlaces.push(["#formato", torneo.textos.formato_titulo]);
+enlaces.push(["/descargar", "Descargar"]);
 
 const claseEstado =
   torneo.estado === "finalizado" || estado.campeon

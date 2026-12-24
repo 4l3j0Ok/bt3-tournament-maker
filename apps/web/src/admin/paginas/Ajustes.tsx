@@ -282,6 +282,12 @@ function SitioForm() {
         <Campo etiqueta="Aviso legal (pie de página)" ancho>
           <Area value={v.legal} onChange={(e) => setD({ ...v, legal: e.target.value })} />
         </Campo>
+        <Campo etiqueta="Enlace de descarga del juego" ayuda="Botón de /descargar (BT3Rebuild sin el juego). Vacío = sin botón." ancho>
+          <Entrada type="url" value={v.descarga_url} maxLength={500} placeholder="https://…" onChange={(e) => setD({ ...v, descarga_url: e.target.value.trim() })} />
+        </Campo>
+        <Campo etiqueta="Discord de los creadores del port" ayuda="Se muestra en /descargar. Vacío = oculto." ancho>
+          <Entrada type="url" value={v.discord_url} maxLength={500} placeholder="https://discord.gg/…" onChange={(e) => setD({ ...v, discord_url: e.target.value.trim() })} />
+        </Campo>
       </div>
       <Boton
         variante="primario"

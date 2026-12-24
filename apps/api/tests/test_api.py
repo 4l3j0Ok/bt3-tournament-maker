@@ -253,3 +253,17 @@ def test_doble_y_suizo_desde_la_api(admin):
     assert admin.post(f"/api/admin/etapas/{llaves['id']}/generar", json={}).status_code == 200
     calc = admin.get(f"/api/admin/torneos/{t['id']}").json()["calculo"]
     assert len([p for p in calc["partidos"] if p["estado"] == "listo"]) == 2
+
+
+def test_enlaces_del_sitio(admin):
+    assert admin.put("/api/admin/sitio", json={"descarga_url": "javascript:alert(1)"}).status_code == 422
+    r = admin.put(
+        "/api/admin/sitio",
+        json={"descarga_url": "https://ejemplo.test/bt3.zip", "discord_url": "https://discord.gg/abc"},
+    )
+    assert r.status_code == 200, r.text
+    assert admin.get("/api/public/sitio").json()["discord_url"] == "https://discord.gg/abc"
+    assert (
+        admin.put("/api/admin/sitio", json={"descarga_url": "", "discord_url": ""}).json()["descarga_url"]
+        == ""
+    )

@@ -2446,6 +2446,16 @@ export interface components {
              * @default Dragon Ball es propiedad de Bird Studio, Shueisha y Toei Animation. Imágenes de Dragon Ball: Sparking! Zero © Bandai Namco. Sitio de fans.
              */
             legal: string;
+            /**
+             * Descarga Url
+             * @default
+             */
+            descarga_url: string;
+            /**
+             * Discord Url
+             * @default
+             */
+            discord_url: string;
         };
         /** SitioCambio */
         SitioCambio: {
@@ -2457,6 +2467,10 @@ export interface components {
             descripcion?: string | null;
             /** Legal */
             legal?: string | null;
+            /** Descarga Url */
+            descarga_url?: string | null;
+            /** Discord Url */
+            discord_url?: string | null;
         };
         /** Textos */
         Textos: {
