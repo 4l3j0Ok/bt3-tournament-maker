@@ -1,3 +1,9 @@
+# [1.2.0](https://github.com/[secure]/bt3-tournament-maker/compare/1.1.1...1.2.0) (2026-12-24)
+
+### Features
+
+* foto de perfil y bio opcionales al confirmar una invitación ([4f23d8e](https://github.com/[secure]/bt3-tournament-maker/commit/4f23d8e6e0dcab35e2b53129b20168679f7319a8))
+
 ## [1.1.1](https://github.com/[secure]/bt3-tournament-maker/compare/1.1.0...1.1.1) (2026-12-24)
 
 ### Bug Fixes
