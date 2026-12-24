@@ -3,7 +3,7 @@ steps:
     image: woodpeckerci/plugin-docker-buildx:6
     settings:
       registry: ghcr.io
-      repo: ghcr.io/4l3j0ok/torneo-bt3-web
+      repo: ghcr.io/4l3j0ok/bt3-tournament-maker-web
       username: 4l3j0Ok
       password:
         from_secret: github_token
@@ -18,7 +18,7 @@ steps:
     image: woodpeckerci/plugin-docker-buildx:6
     settings:
       registry: ghcr.io
-      repo: ghcr.io/4l3j0ok/torneo-bt3-api
+      repo: ghcr.io/4l3j0ok/bt3-tournament-maker-api
       username: 4l3j0Ok
       password:
         from_secret: github_token

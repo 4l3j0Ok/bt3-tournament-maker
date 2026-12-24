@@ -8,13 +8,13 @@
 #   dueña del volumen con la base SQLite, las imágenes y los respaldos.
 #
 # Variables en .env (ver .env.ejemplo).
-name: torneo-bt3
+name: bt3-tournament-maker
 
 x-web: &web
   build:
     context: .
     dockerfile: apps/web/Dockerfile
-  image: torneo-bt3-web
+  image: bt3-tournament-maker-web
   restart: unless-stopped
   depends_on:
     api:
@@ -25,7 +25,7 @@ x-web: &web
 services:
   api:
     build: ./apps/api
-    image: torneo-bt3-api
+    image: bt3-tournament-maker-api
     restart: unless-stopped
     environment:
       BT3_HOSTS_ADMIN: ${BT3_HOSTS_ADMIN:?Define BT3_HOSTS_ADMIN (host:puerto del panel por NetBird)}

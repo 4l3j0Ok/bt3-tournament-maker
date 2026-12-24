@@ -91,7 +91,7 @@ def ics(e: EstadoPublico, url: str | None, dominio: str = "bt3") -> str:
     lineas = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
-        "PRODID:-//torneo-bt3//ES",
+        "PRODID:-//bt3-tournament-maker//ES",
         "CALSCALE:GREGORIAN",
         f"X-WR-CALNAME:{_esc(t.titulo)}",
         f"X-WR-TIMEZONE:{t.zona_horaria}",

@@ -121,7 +121,7 @@ La documentación interactiva de la API está en `/api/docs` cuando corre localm
 
 ## Despliegue con Komodo
 
-Woodpecker (`.woodpecker/`) crea la versión con semantic-release en cada push a `main` y, con el tag, publica `ghcr.io/4l3j0ok/torneo-bt3-web` y `torneo-bt3-api`. Komodo actualiza el stack con las imágenes nuevas.
+Woodpecker (`.woodpecker/`) crea la versión con semantic-release en cada push a `main` y, con el tag, publica `ghcr.io/4l3j0ok/bt3-tournament-maker-web` y `bt3-tournament-maker-api`. Komodo actualiza el stack con las imágenes nuevas.
 
 1. Crea un *Stack* en Komodo apuntando a este repositorio, con *Run Directory* `deploy/`.
 2. Carga las variables (ver `.env.ejemplo`):
@@ -134,7 +134,7 @@ Woodpecker (`.woodpecker/`) crea la versión con semantic-release en cada push a
    | `BT3_SEMBRAR_EJEMPLO` | `0` | `1` importa el torneo de ejemplo si la base está vacía |
 
 3. Despliega y busca en el log de `api` el bloque **«ACCESO AL PANEL»** con el usuario y la contraseña. Cámbiala desde *Ajustes › Cuenta* si quieres.
-4. En el proxy inverso, apunta `bt3.alejoide.com` a `torneo-bt3-web:4321` (red `nginx-proxy`). Como refuerzo, también puedes devolver 404 en `/admin*` y `/api/admin*` desde el proxy.
+4. En el proxy inverso, apunta `bt3.alejoide.com` a `bt3-tournament-maker-web:4321` (red `nginx-proxy`). Como refuerzo, también puedes devolver 404 en `/admin*` y `/api/admin*` desde el proxy.
 
 Los datos viven en el volumen `datos` (`/data`): `bt3.db`, `media/` y `respaldos/`. La API hace un respaldo diario (conserva 14) y otro antes de cualquier operación que borre resultados. Las migraciones de la base se aplican solas al arrancar.
 
