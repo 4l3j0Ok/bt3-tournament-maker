@@ -14,7 +14,9 @@ export default defineConfig({
     allowedHosts: ["asus-prime.netbird.internal", "localhost"],
   },
   security: {
-    checkOrigin: true,
+    // La web solo reenvía /api y la API ya verifica Origin y token CSRF. El chequeo de Astro no conoce el host
+    // real detrás del proxy y rechazaba los DELETE y las subidas de imágenes.
+    checkOrigin: false,
   },
   fonts: [
     {
