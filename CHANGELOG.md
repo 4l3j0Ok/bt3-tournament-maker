@@ -1,3 +1,9 @@
+## [1.0.1](https://github.com/[secure]/bt3-tournament-maker/compare/1.0.0...1.0.1) (2026-12-24)
+
+### Bug Fixes
+
+* **ci:** iniciar sesión en Docker Hub para evitar el límite de descargas ([d6a014f](https://github.com/[secure]/bt3-tournament-maker/commit/d6a014fef1902d82be8fd1c00a9023080fe61c93))
+
 # 1.0.0 (2026-12-24)
 
 ### Features
