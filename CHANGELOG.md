@@ -1,3 +1,9 @@
+# [1.1.0](https://github.com/[secure]/bt3-tournament-maker/compare/1.0.1...1.1.0) (2026-12-24)
+
+### Features
+
+* mapa del lugar y Google Calendar en la invitación, selector de zona horaria ([d1856b0](https://github.com/[secure]/bt3-tournament-maker/commit/d1856b04fb3459ddbc715efe95a6abbc03557612))
+
 ## [1.0.1](https://github.com/[secure]/bt3-tournament-maker/compare/1.0.0...1.0.1) (2026-12-24)
 
 ### Bug Fixes
