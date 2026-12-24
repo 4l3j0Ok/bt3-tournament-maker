@@ -178,6 +178,15 @@ const descripcion = t && inv
                             </label>
                           ))}
                         </fieldset>
+                        <label class="campo">
+                          <span>Foto de perfil (opcional)</span>
+                          <input type="file" name="foto" accept="image/jpeg,image/png,image/webp,image/avif,image/gif" />
+                        </label>
+                        <label class="campo">
+                          <span>Cuéntanos de ti (opcional)</span>
+                          <textarea name="bio" rows="3" maxlength="600"></textarea>
+                        </label>
+                        <p class="resp__nota">Si tu perfil del catálogo ya tiene foto o bio, se conservan.</p>
                         <p class="form__error" data-error role="alert" hidden></p>
                         <div class="acciones">
                           <button type="submit" class="btn btn--primary">Confirmar asistencia</button>

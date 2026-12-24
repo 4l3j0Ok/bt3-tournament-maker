@@ -39,8 +39,20 @@ def _ver(admin, inv: dict, **cabeceras) -> dict:
     return r.json()
 
 
-def _aceptar(admin, inv: dict, **cuerpo):
-    return admin.post(f"/api/public/invitaciones/{inv['token']}/aceptar", json=cuerpo)
+def _aceptar(admin, inv: dict, foto: bytes | None = None, **campos):
+    datos = {k: str(v) for k, v in campos.items() if v is not None}
+    archivos = {"foto": ("foto.png", foto, "image/png")} if foto else None
+    return admin.post(f"/api/public/invitaciones/{inv['token']}/aceptar", data=datos, files=archivos)
+
+
+def _png(color=(200, 80, 20), lado=300) -> bytes:
+    buf = io.BytesIO()
+    Image.new("RGB", (lado, lado), color).save(buf, "PNG")
+    return buf.getvalue()
+
+
+def _jugador_en_lista(admin, jugador_id: int) -> dict:
+    return next(j for j in admin.get("/api/admin/jugadores").json() if j["id"] == jugador_id)
 
 
 def _rechazar(admin, inv: dict, **cuerpo):
@@ -439,3 +451,40 @@ def test_ubicacion_solo_en_la_invitacion(admin):
     publico = admin.get(f"/api/public/torneos/{t['slug']}").json()["torneo"]
     assert "latitud" not in publico
     assert admin.patch(ruta, json={"latitud": None, "longitud": None}).json()["latitud"] is None
+
+
+def test_confirmar_con_foto_y_bio(admin):
+    t = _torneo(admin, titulo="Copa Perfil Nuevo")
+    inv = _invitar(admin, t, "Perfilín Original")
+    r = _aceptar(admin, inv, apodo="Perfilín Pro", bio="  Me gusta el ki  ", foto=_png())
+    assert r.status_code == 200, r.text
+    j = next(x for x in admin.get("/api/admin/jugadores").json() if x["apodo"] == "Perfilín Pro")
+    assert j["bio"] == "Me gusta el ki"
+    assert j["foto"]["url"].startswith("/media/")
+
+
+def test_confirmar_sin_foto_ni_bio_sigue_funcionando(admin):
+    t = _torneo(admin, titulo="Copa Sin Perfil")
+    inv = _invitar(admin, t, "Sin Perfil")
+    assert _aceptar(admin, inv, apodo="Sin Perfil Ok").status_code == 200
+    j = next(x for x in admin.get("/api/admin/jugadores").json() if x["apodo"] == "Sin Perfil Ok")
+    assert j["bio"] is None and j["foto"] is None
+
+
+def test_perfil_del_catalogo_no_se_pisa(admin):
+    t = _torneo(admin, titulo="Copa Catalogo Perfil")
+    j = _jugador(admin, "Catalogado Perfil")
+    assert admin.patch(f"/api/admin/jugadores/{j['id']}", json={"bio": "Bio original"}).status_code == 200
+    inv = _invitar(admin, t, "Catalogado Perfil", jugador_id=j["id"])
+    assert _aceptar(admin, inv, bio="Bio nueva", foto=_png()).status_code == 200
+    despues = _jugador_en_lista(admin, j["id"])
+    assert despues["bio"] == "Bio original"
+    assert despues["foto"] is not None
+
+
+def test_foto_invalida_no_confirma(admin):
+    t = _torneo(admin, titulo="Copa Foto Mala")
+    inv = _invitar(admin, t, "Rebelde Foto")
+    r = _aceptar(admin, inv, apodo="Rebelde Foto", foto=b"no soy una imagen")
+    assert r.status_code == 422
+    assert _ver(admin, inv)["respuesta"] == "pendiente"

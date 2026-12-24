@@ -601,11 +601,6 @@ class LoteInvitaciones(Salida):
     omitidas: list[str]
 
 
-class InvitacionAceptar(BaseModel):
-    apodo: str | None = Field(None, max_length=60)
-    personaje_id: int | None = None
-
-
 class InvitacionRechazar(BaseModel):
     motivo: str | None = Field(None, max_length=200)
 

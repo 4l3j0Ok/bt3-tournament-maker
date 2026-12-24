@@ -27,6 +27,8 @@ from ..esquemas import (
     JugadorNuevo,
     MiInscripcion,
 )
+from ..media import ErrorImagen
+from ..media import procesar as procesar_imagen
 from ..modelos import Ajuste, Invitacion, Jugador, Personaje, Torneo
 from ..motor import NOMBRE_TIPO
 from .comun import Conflicto, Invalido, NoEncontrado, auditar, cargar_torneo, sitio
@@ -325,7 +327,15 @@ def _actor(inv: Invitacion) -> SimpleNamespace:
     return SimpleNamespace(id=None, usuario=f"Invitado · {inv.destinatario}"[:64])
 
 
-def aceptar(db: Session, inv: Invitacion, apodo: str | None, personaje_id: int | None) -> None:
+def aceptar(
+    db: Session,
+    inv: Invitacion,
+    apodo: str | None,
+    personaje_id: int | None,
+    bio: str | None = None,
+    foto: bytes | None = None,
+    foto_nombre: str | None = None,
+) -> None:
     try:
         _reclamar(db, inv, "aceptada")
         t = cargar_torneo(db, inv.torneo_id)
@@ -336,15 +346,28 @@ def aceptar(db: Session, inv: Invitacion, apodo: str | None, personaje_id: int |
             personaje = db.get(Personaje, personaje_id)
             if personaje is None or not personaje.activo:
                 raise Invalido("Ese personaje no está disponible.")
+        imagen = None
+        if foto:
+            try:
+                imagen = procesar_imagen(db, foto, "jugador", nombre=foto_nombre)
+            except ErrorImagen as e:
+                raise Invalido(str(e)) from e
+        texto = (bio or "").strip()[:600] or None
         if inv.jugador_id is not None:
             jugador = db.get(Jugador, inv.jugador_id)
             if jugador is None:
                 raise Conflicto("Tu perfil ya no existe en el catálogo. Avisa a quien te invitó.")
+            # Un jugador del catálogo ya tiene su perfil: lo que ya está cargado no se pisa.
+            if imagen is not None and jugador.foto is None:
+                jugador.foto = imagen
+            if texto and not jugador.bio:
+                jugador.bio = texto
         else:
             nombre = limpiar(apodo, 60) or inv.destinatario
             if _jugador_por_apodo(db, nombre) is not None:
                 raise Conflicto("Ese apodo ya lo usa otro jugador. Elige uno distinto.")
-            jugador = crear_jugador(db, JugadorNuevo(apodo=nombre, personaje_id=personaje_id))
+            jugador = crear_jugador(db, JugadorNuevo(apodo=nombre, personaje_id=personaje_id, bio=texto))
+            jugador.foto = imagen
         if any(i.jugador_id == jugador.id for i in t.inscripciones):
             raise Conflicto("Ya estás inscrito en este torneo.")
         insc = inscribir(db, t.id, InscripcionNueva(jugador_id=jugador.id, personaje_id=personaje_id))

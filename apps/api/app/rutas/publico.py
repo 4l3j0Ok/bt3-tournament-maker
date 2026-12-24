@@ -3,15 +3,15 @@
 from __future__ import annotations
 
 import secrets
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import PlainTextResponse
 from sqlalchemy import select
 
 from ..config import ajustes
 from ..esquemas import (
     EstadoPublico,
-    InvitacionAceptar,
     InvitacionPublica,
     InvitacionRechazar,
     PerfilJugador,
@@ -130,9 +130,23 @@ def invitacion(token: str, request: Request, db: DB) -> InvitacionPublica:
 
 
 @router.post("/invitaciones/{token}/aceptar", response_model=InvitacionPublica)
-def aceptar_invitacion(token: str, datos: InvitacionAceptar, request: Request, db: DB) -> InvitacionPublica:
+async def aceptar_invitacion(
+    token: str,
+    request: Request,
+    db: DB,
+    apodo: Annotated[str | None, Form(max_length=60)] = None,
+    personaje_id: Annotated[int | None, Form()] = None,
+    bio: Annotated[str | None, Form(max_length=600)] = None,
+    foto: Annotated[UploadFile | None, File()] = None,
+) -> InvitacionPublica:
     inv = _invitacion(db, request, token)
-    invs.aceptar(db, inv, datos.apodo, datos.personaje_id)
+    datos = None
+    if foto is not None and foto.filename:
+        limite = ajustes().max_subida_mb * 1024 * 1024
+        datos = await foto.read(limite + 1)
+        if len(datos) > limite:
+            raise HTTPException(status_code=422, detail=f"La imagen pesa más de {ajustes().max_subida_mb} MB.")
+    invs.aceptar(db, inv, apodo, personaje_id, bio, datos, foto.filename if datos else None)
     return invs.publica(db, inv)
 
 

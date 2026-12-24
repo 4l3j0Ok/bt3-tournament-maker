@@ -37,17 +37,31 @@ if (raiz) {
       if (error) error.hidden = true;
 
       const datos = new FormData(formulario);
-      const personaje = String(datos.get("personaje") ?? "");
-      const cuerpo =
-        cual === "aceptar"
-          ? { apodo: datos.has("apodo") ? String(datos.get("apodo")).trim() : null, personaje_id: personaje ? Number(personaje) : null }
-          : { motivo: String(datos.get("motivo") ?? "").trim() || null };
+      let cuerpo: FormData | string;
+      let cabeceras: Record<string, string>;
+      if (cual === "aceptar") {
+        // Con foto hay que mandar multipart: el navegador pone el límite (boundary) solo.
+        const envio = new FormData();
+        const apodo = String(datos.get("apodo") ?? "").trim();
+        const personaje = String(datos.get("personaje") ?? "");
+        const bio = String(datos.get("bio") ?? "").trim();
+        const foto = datos.get("foto");
+        if (apodo) envio.set("apodo", apodo);
+        if (personaje) envio.set("personaje_id", personaje);
+        if (bio) envio.set("bio", bio);
+        if (foto instanceof File && foto.size > 0) envio.set("foto", foto);
+        cuerpo = envio;
+        cabeceras = { accept: "application/json" };
+      } else {
+        cuerpo = JSON.stringify({ motivo: String(datos.get("motivo") ?? "").trim() || null });
+        cabeceras = { "content-type": "application/json", accept: "application/json" };
+      }
 
       try {
         const respuesta = await fetch(`/api/public/invitaciones/${encodeURIComponent(token)}/${cual}`, {
           method: "POST",
-          headers: { "content-type": "application/json", accept: "application/json" },
-          body: JSON.stringify(cuerpo),
+          headers: cabeceras,
+          body: cuerpo,
         });
         if (respuesta.ok) {
           location.reload();

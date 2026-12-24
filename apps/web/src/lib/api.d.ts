@@ -1276,6 +1276,17 @@ export interface components {
             /** Deshacible */
             deshacible: boolean;
         };
+        /** Body_aceptar_invitacion_api_public_invitaciones__token__aceptar_post */
+        Body_aceptar_invitacion_api_public_invitaciones__token__aceptar_post: {
+            /** Apodo */
+            apodo?: string | null;
+            /** Personaje Id */
+            personaje_id?: number | null;
+            /** Bio */
+            bio?: string | null;
+            /** Foto */
+            foto?: string | null;
+        };
         /** Body_imagen_personaje_api_admin_personajes__personaje_id__imagen_post */
         Body_imagen_personaje_api_admin_personajes__personaje_id__imagen_post: {
             /**
@@ -1763,13 +1774,6 @@ export interface components {
             /** Jugador Id */
             jugador_id?: number | null;
             nuevo?: components["schemas"]["JugadorNuevo"] | null;
-            /** Personaje Id */
-            personaje_id?: number | null;
-        };
-        /** InvitacionAceptar */
-        InvitacionAceptar: {
-            /** Apodo */
-            apodo?: string | null;
             /** Personaje Id */
             personaje_id?: number | null;
         };
@@ -2998,9 +3002,9 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
-                "application/json": components["schemas"]["InvitacionAceptar"];
+                "multipart/form-data": components["schemas"]["Body_aceptar_invitacion_api_public_invitaciones__token__aceptar_post"];
             };
         };
         responses: {
