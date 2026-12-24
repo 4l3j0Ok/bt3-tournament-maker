@@ -1,3 +1,9 @@
+## [1.1.1](https://github.com/[secure]/bt3-tournament-maker/compare/1.1.0...1.1.1) (2026-12-24)
+
+### Bug Fixes
+
+* **web:** permitir borrados y subidas desde el panel detrás del proxy ([85b957b](https://github.com/[secure]/bt3-tournament-maker/commit/85b957bec0bdb1392d0aa90ac84a12da319fbf49))
+
 # [1.1.0](https://github.com/[secure]/bt3-tournament-maker/compare/1.0.1...1.1.0) (2026-12-24)
 
 ### Features
