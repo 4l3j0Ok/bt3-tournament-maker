@@ -1,3 +1,9 @@
+# [1.3.0](https://github.com/[secure]/bt3-tournament-maker/compare/1.2.0...1.3.0) (2026-12-24)
+
+### Features
+
+* página para descargar BT3Rebuild y enlaces configurables desde el panel ([928e6dc](https://github.com/[secure]/bt3-tournament-maker/commit/928e6dc356db466fa7693f5528398e5388443061))
+
 # [1.2.0](https://github.com/[secure]/bt3-tournament-maker/compare/1.1.1...1.2.0) (2026-12-24)
 
 ### Features
