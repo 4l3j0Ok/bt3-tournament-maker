@@ -2,6 +2,7 @@
 # El compose.yaml de la raíz construye desde el código, para probar en local.
 #
 # web no publica puertos: nginx-proxy-manager llega a bt3-tournament-maker-web:4321 por la red nginx-proxy.
+# El panel entra por bt3-admin.prodesk.internal (bt3-tournament-maker-panel:4321) o por la IP de NetBird.
 name: bt3-tournament-maker
 
 x-web: &web
@@ -44,10 +45,13 @@ services:
     environment:
       BT3_API_URL: http://bt3-tournament-maker-api:8000
       BT3_HOSTS_ADMIN: ${BT3_HOSTS_ADMIN}
+      # Para que el límite de intentos de acceso vea la IP real y no la del proxy.
+      BT3_PROXY_CONFIABLE: "1"
     ports:
       - "${BT3_ADMIN:?Define BT3_ADMIN (IP de NetBird:puerto)}:4321"
     networks:
       - internal
+      - nginx-proxy
 
 volumes:
   datos:
