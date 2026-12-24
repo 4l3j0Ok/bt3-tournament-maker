@@ -274,6 +274,8 @@ class TorneoCambio(BaseModel):
     fecha_inicio: datetime | None = None
     zona_horaria: str | None = None
     lugar: str | None = Field(None, max_length=160)
+    latitud: float | None = Field(None, ge=-90, le=90, description="Va junto con la longitud.")
+    longitud: float | None = Field(None, ge=-180, le=180)
     cupos: int | None = Field(None, ge=2, le=256)
     inscripcion_url: HttpUrl | Literal[""] | None = None
     textos: dict[str, Any] | None = None
@@ -458,6 +460,8 @@ class TorneoAdmin(Salida):
     fecha_inicio: datetime | None = None
     zona_horaria: str
     lugar: str | None = None
+    latitud: float | None = None
+    longitud: float | None = None
     cupos: int
     inscripcion_url: str | None = None
     portada: Imagen | None = None
@@ -617,6 +621,8 @@ class InvitacionTorneo(Salida):
     fecha_inicio: datetime | None = None
     zona_horaria: str
     lugar: str | None = None
+    latitud: float | None = None
+    longitud: float | None = None
     cupos: int
     inscritos: int
     portada: Imagen | None = None

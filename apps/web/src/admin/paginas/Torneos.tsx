@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { ESTADOS, TIPOS, api, deLocal, get, post, type S } from "../api";
 import { Avatar, Boton, Campo, Cargando, Entrada, Insignia, Modal, Vacio, useAvisos } from "../ui";
+import { SelectorZona, zonaActual } from "../componentes/SelectorZona";
 
 const CLASE_ESTADO: Record<string, string> = { borrador: "gris", inscripciones: "azul", en_curso: "verde", finalizado: "oro" };
 
@@ -99,7 +100,7 @@ function Asistente({ alCrear }: { alCrear: (id: number) => void }) {
   const [fecha, setFecha] = useState("");
   const [lugar, setLugar] = useState("");
   const [cupos, setCupos] = useState(16);
-  const [zona, setZona] = useState(Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Argentina/Buenos_Aires");
+  const [zona, setZona] = useState(zonaActual(Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Argentina/Buenos_Aires"));
   const [plantilla, setPlantilla] = useState("grupos_llaves");
   const [elegidos, setElegidos] = useState<number[]>([]);
   const [filtro, setFiltro] = useState("");
@@ -153,7 +154,7 @@ function Asistente({ alCrear }: { alCrear: (id: number) => void }) {
             <Entrada type="datetime-local" value={fecha} onChange={(e) => setFecha(e.target.value)} />
           </Campo>
           <Campo etiqueta="Zona horaria">
-            <Entrada value={zona} onChange={(e) => setZona(e.target.value)} />
+            <SelectorZona valor={zona} onCambio={setZona} />
           </Campo>
           <Campo etiqueta="Lugar">
             <Entrada value={lugar} onChange={(e) => setLugar(e.target.value)} placeholder="Online / dirección" />

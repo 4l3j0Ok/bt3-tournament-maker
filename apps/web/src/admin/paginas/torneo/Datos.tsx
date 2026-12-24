@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { aLocal, deLocal, del, patch, type TorneoAdmin } from "../../api";
+import { SelectorUbicacion } from "../../componentes/SelectorUbicacion";
+import { SelectorZona } from "../../componentes/SelectorZona";
 import { SubirImagen } from "../../componentes/SubirImagen";
 import { Area, Boton, Campo, Entrada, Interruptor } from "../../ui";
 import { useAccionTorneo } from "../Torneo";
@@ -40,6 +42,9 @@ export default function Datos({ t }: { t: TorneoAdmin }) {
   const [textos, setTextos] = useState<Record<string, string>>(
     Object.fromEntries(Object.entries(t.textos).map(([k, v]) => [k, (v as string | null) ?? ""])),
   );
+  const [punto, setPunto] = useState<[number, number] | null>(
+    t.latitud != null && t.longitud != null ? [t.latitud, t.longitud] : null,
+  );
   const [secciones, setSecciones] = useState(t.secciones);
   const [reglas, setReglas] = useState(t.reglas.join("\n"));
   const [guardando, setGuardando] = useState(false);
@@ -56,6 +61,8 @@ export default function Datos({ t }: { t: TorneoAdmin }) {
           fecha_inicio: deLocal(d.fecha, d.zona),
           zona_horaria: d.zona,
           lugar: d.lugar || null,
+          latitud: punto?.[0] ?? null,
+          longitud: punto?.[1] ?? null,
           cupos: d.cupos,
           inscripcion_url: d.url,
           textos: Object.fromEntries(Object.entries(textos).map(([k, v]) => [k, v.trim() || null])),
@@ -94,7 +101,7 @@ export default function Datos({ t }: { t: TorneoAdmin }) {
             <Entrada type="datetime-local" value={d.fecha} onChange={cambiar("fecha")} />
           </Campo>
           <Campo etiqueta="Zona horaria">
-            <Entrada value={d.zona} onChange={cambiar("zona")} />
+            <SelectorZona valor={d.zona} onCambio={(zona) => setD({ ...d, zona })} />
           </Campo>
           <Campo etiqueta="Lugar">
             <Entrada value={d.lugar} onChange={cambiar("lugar")} />
@@ -103,6 +110,11 @@ export default function Datos({ t }: { t: TorneoAdmin }) {
             <Entrada type="url" value={d.url} onChange={cambiar("url")} placeholder="https://wa.me/…" />
           </Campo>
         </div>
+      </section>
+
+      <section className="tarjeta-a">
+        <h2 className="tarjeta-a__titulo">Ubicación en el mapa</h2>
+        <SelectorUbicacion valor={punto} onCambio={setPunto} />
       </section>
 
       <section className="tarjeta-a">

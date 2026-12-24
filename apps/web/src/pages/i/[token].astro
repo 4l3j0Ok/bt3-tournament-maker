@@ -47,6 +47,22 @@ const verTorneo = t?.publico ? (t.es_actual ? "/" : `/torneos/${t.slug}`) : null
 const pendiente = inv?.respuesta === "pendiente";
 const mia = inv?.inscripcion ?? null;
 
+const punto = t && t.latitud != null && t.longitud != null ? `${t.latitud},${t.longitud}` : null;
+// El torneo no tiene hora de fin: el evento del calendario dura 4 horas.
+const calendario = (): string | null => {
+  if (!inv || !t?.fecha_inicio || !futuro || inv.respuesta === "rechazada") return null;
+  const marca = (ms: number): string => new Date(ms).toISOString().replace(/[-:]|\.\d{3}/g, "");
+  const inicio = Date.parse(t.fecha_inicio);
+  const consulta = new URLSearchParams({
+    action: "TEMPLATE",
+    text: t.titulo,
+    dates: `${marca(inicio)}/${marca(inicio + 4 * 36e5)}`,
+    details: `Organiza ${inv.organizador}.\n${base}/i/${token}`,
+    location: t.lugar ?? punto ?? "",
+  });
+  return `https://calendar.google.com/calendar/render?${consulta}`;
+};
+const enCalendario = calendario();
 const fotoLocal = imagen("hero");
 const titulo = t ? `Estás invitado a ${t.titulo}` : "Invitación no disponible";
 const descripcion = t && inv
@@ -215,6 +231,27 @@ const descripcion = t && inv
                 </section>
               )
             }
+
+            {punto && inv.respuesta !== "rechazada" && (
+              <section class="resp" aria-labelledby="llegar-titulo">
+                <h2 id="llegar-titulo" class="resp__titulo display">¿Cómo llegar?</h2>
+                {t.lugar && <p>{t.lugar}</p>}
+                <div class="mapa" data-mapa data-lat={t.latitud} data-lng={t.longitud} role="region" aria-label="Mapa del lugar" />
+                <p class="acciones">
+                  <a class="btn" href={`https://www.google.com/maps/search/?api=1&query=${punto}`} target="_blank" rel="noopener">
+                    Abrir en Google Maps
+                  </a>
+                </p>
+              </section>
+            )}
+
+            {enCalendario && (
+              <p class="acciones">
+                <a class="btn" href={enCalendario} target="_blank" rel="noopener noreferrer">
+                  Agregar a Google Calendar
+                </a>
+              </p>
+            )}
 
             {pendiente && verTorneo && <p class="acciones"><a class="enlace" href={verTorneo}>Ver el torneo</a></p>}
           </div>
@@ -606,4 +643,5 @@ const descripcion = t && inv
 <script>
   import "../../scripts/countdown";
   import "../../scripts/invitacion";
+  import "../../scripts/mapa-invitacion";
 </script>

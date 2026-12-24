@@ -122,6 +122,8 @@ def torneo_admin(db: DB, torneo_id: int) -> TorneoAdmin:
         fecha_inicio=t.fecha_inicio,
         zona_horaria=t.zona_horaria,
         lugar=t.lugar,
+        latitud=t.latitud,
+        longitud=t.longitud,
         cupos=t.cupos,
         inscripcion_url=t.inscripcion_url,
         portada=img,  # type: ignore[arg-type]
@@ -304,6 +306,9 @@ def editar_torneo(torneo_id: int, datos: TorneoCambio, yo: Yo, db: DB) -> Torneo
         cambios["reglas"] = [r.strip() for r in cambios["reglas"] if r and r.strip()]
     if "inscripcion_url" in cambios:
         cambios["inscripcion_url"] = str(cambios["inscripcion_url"]) if cambios["inscripcion_url"] else None
+    lat, lon = cambios.get("latitud", t.latitud), cambios.get("longitud", t.longitud)
+    if (lat is None) != (lon is None):
+        raise Invalido("La ubicación necesita latitud y longitud.")
     for campo, valor in cambios.items():
         if campo in ("titulo", "zona_horaria", "cupos") and valor is None:
             continue

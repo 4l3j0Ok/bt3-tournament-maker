@@ -88,6 +88,8 @@ class Torneo(Base):
     fecha_inicio: Mapped[datetime | None]
     zona_horaria: Mapped[str] = mapped_column(String(64), default="America/Argentina/Buenos_Aires")
     lugar: Mapped[str | None] = mapped_column(String(160))
+    latitud: Mapped[float | None]
+    longitud: Mapped[float | None]
     cupos: Mapped[int] = mapped_column(default=16)
     inscripcion_url: Mapped[str | None] = mapped_column(String(500))
     portada_id: Mapped[int | None] = mapped_column(ForeignKey("media.id", ondelete="SET NULL"))

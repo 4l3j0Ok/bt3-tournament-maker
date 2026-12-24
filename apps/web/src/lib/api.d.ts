@@ -1930,6 +1930,10 @@ export interface components {
             zona_horaria: string;
             /** Lugar */
             lugar: string | null;
+            /** Latitud */
+            latitud: number | null;
+            /** Longitud */
+            longitud: number | null;
             /** Cupos */
             cupos: number;
             /** Inscritos */
@@ -2511,6 +2515,10 @@ export interface components {
             zona_horaria: string;
             /** Lugar */
             lugar: string | null;
+            /** Latitud */
+            latitud: number | null;
+            /** Longitud */
+            longitud: number | null;
             /** Cupos */
             cupos: number;
             /** Inscripcion Url */
@@ -2554,6 +2562,13 @@ export interface components {
             zona_horaria?: string | null;
             /** Lugar */
             lugar?: string | null;
+            /**
+             * Latitud
+             * @description Va junto con la longitud.
+             */
+            latitud?: number | null;
+            /** Longitud */
+            longitud?: number | null;
             /** Cupos */
             cupos?: number | null;
             /** Inscripcion Url */

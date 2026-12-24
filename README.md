@@ -66,6 +66,11 @@ Cada invitación es **para una persona** (el panel pide para quién es) y tiene 
 - Después de responder, el enlace solo muestra el resultado. Si alguien rechazó por error, el organizador la **reabre** desde el panel (también cuando alguien confirmó y luego fue quitado del torneo).
 - Se puede **revocar** (deja de funcionar y se borra la imagen), poner un **vencimiento**, **regenerar la imagen** si cambió el torneo, y cambiar el organizador o el nombre mientras esté pendiente.
 
+### Cómo llegar y agendar
+
+- En *Datos y textos › Ubicación en el mapa* se marca el lugar (tocando el mapa, buscando la dirección o pegando coordenadas). La invitación muestra **¿Cómo llegar?** con un mapa interactivo (Leaflet y OpenStreetMap) y **Abrir en Google Maps**. El sitio público no muestra la ubicación.
+- **Agregar a Google Calendar** abre el evento ya completado (dura 4 horas, porque el torneo no tiene hora de fin). Aparece si el torneo tiene una fecha futura.
+
 ### Cómo se garantiza «uno por persona»
 
 - **Una invitación vigente por persona y torneo.** No se puede invitar dos veces al mismo nombre (sin distinguir mayúsculas), ni a alguien ya inscrito, ni a un mismo jugador del catálogo.

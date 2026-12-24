@@ -462,6 +462,8 @@ def publica(db: Session, inv: Invitacion) -> InvitacionPublica:
             fecha_inicio=t.fecha_inicio,
             zona_horaria=t.zona_horaria,
             lugar=t.lugar,
+            latitud=t.latitud,
+            longitud=t.longitud,
             cupos=t.cupos,
             inscritos=len(t.inscripciones),
             portada=info.portada,

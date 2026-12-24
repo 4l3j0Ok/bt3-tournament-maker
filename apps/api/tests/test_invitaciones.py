@@ -425,3 +425,17 @@ def test_frena_a_quien_prueba_codigos(cliente):
         assert r.status_code == 429 and "Retry-After" in r.headers
     finally:
         limite_invitaciones.limpiar()
+
+
+def test_ubicacion_solo_en_la_invitacion(admin):
+    t = _torneo(admin, titulo="Copa Mapa")
+    ruta = f"/api/admin/torneos/{t['id']}"
+    assert admin.patch(ruta, json={"latitud": -34.6}).status_code >= 400
+    assert admin.patch(ruta, json={"latitud": 91, "longitud": 0}).status_code == 422
+    assert admin.patch(ruta, json={"latitud": -34.6, "longitud": -58.4}).status_code == 200
+    ver = _ver(admin, _invitar(admin, t, "Mapache"))
+    assert (ver["torneo"]["latitud"], ver["torneo"]["longitud"]) == (-34.6, -58.4)
+    admin.post(f"{ruta}/estado", json={"estado": "inscripciones"})
+    publico = admin.get(f"/api/public/torneos/{t['slug']}").json()["torneo"]
+    assert "latitud" not in publico
+    assert admin.patch(ruta, json={"latitud": None, "longitud": None}).json()["latitud"] is None
