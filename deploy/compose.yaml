@@ -1,0 +1,61 @@
+# Producción (Komodo): usa las imágenes de ghcr.io que publica Woodpecker en cada versión.
+# El compose.yaml de la raíz construye desde el código, para probar en local.
+#
+# web no publica puertos: nginx-proxy-manager llega a torneo-bt3-web:4321 por la red nginx-proxy.
+name: torneo-bt3
+
+x-web: &web
+  image: ghcr.io/4l3j0ok/torneo-bt3-web:latest
+  restart: unless-stopped
+  depends_on:
+    api:
+      condition: service_healthy
+
+services:
+  api:
+    image: ghcr.io/4l3j0ok/torneo-bt3-api:latest
+    container_name: torneo-bt3-api
+    restart: unless-stopped
+    environment:
+      BT3_HOSTS_ADMIN: ${BT3_HOSTS_ADMIN:?Define BT3_HOSTS_ADMIN (host:puerto del panel por NetBird)}
+      BT3_URL_PUBLICA: ${BT3_URL_PUBLICA:-https://bt3.alejoide.com}
+      BT3_SEMBRAR_EJEMPLO: ${BT3_SEMBRAR_EJEMPLO:-0}
+      BT3_HORAS_SESION: ${BT3_HORAS_SESION:-168}
+      TZ: ${TZ:-America/Argentina/Buenos_Aires}
+    volumes:
+      - datos:/data
+    networks:
+      - internal
+
+  web:
+    <<: *web
+    container_name: torneo-bt3-web
+    environment:
+      BT3_API_URL: http://torneo-bt3-api:8000
+      BT3_SIN_PANEL: "1"
+      BT3_PROXY_CONFIABLE: "1"
+    networks:
+      - internal
+      - nginx-proxy
+
+  panel:
+    <<: *web
+    container_name: torneo-bt3-panel
+    environment:
+      BT3_API_URL: http://torneo-bt3-api:8000
+      BT3_HOSTS_ADMIN: ${BT3_HOSTS_ADMIN}
+    ports:
+      - "${BT3_ADMIN:?Define BT3_ADMIN (IP de NetBird:puerto)}:4321"
+    networks:
+      - internal
+
+volumes:
+  datos:
+
+networks:
+  internal:
+    name: torneo-bt3-internal
+    driver: bridge
+  nginx-proxy:
+    name: nginx-proxy
+    external: true

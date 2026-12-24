@@ -47,8 +47,8 @@ export async function api<T>(ruta: string, cabeceras: Record<string, string> = {
 }
 
 /**
- * Con un proxy inverso delante (bt3.alejoide.com), el último valor de X-Forwarded-For lo agregó el proxy:
- * es la IP real de la persona. Solo se confía en él si BT3_PROXY_CONFIABLE=1, porque quien llegue directo puede falsearlo.
+ * Con un proxy inverso delante (bt3.alejoide.com), la IP real llega en CF-Connecting-IP (Cloudflare) o, sin él,
+ * es el último valor de X-Forwarded-For. Solo se confía si BT3_PROXY_CONFIABLE=1: quien llegue directo puede falsearlas.
  */
 const CONFIAR_PROXY: boolean = process.env.BT3_PROXY_CONFIABLE === "1";
 
@@ -64,7 +64,9 @@ export async function reenviar(request: Request, ruta: string, ip: string | unde
   });
   cabeceras.set("x-forwarded-host", request.headers.get("host") ?? origen.host);
   cabeceras.set("x-forwarded-proto", origen.protocol.replace(":", ""));
-  const delProxy = CONFIAR_PROXY ? request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() : undefined;
+  const delProxy = CONFIAR_PROXY
+    ? request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim()
+    : undefined;
   const origenIp = delProxy || ip;
   if (origenIp) cabeceras.set("x-forwarded-for", origenIp);
   const conCuerpo = !["GET", "HEAD"].includes(request.method);

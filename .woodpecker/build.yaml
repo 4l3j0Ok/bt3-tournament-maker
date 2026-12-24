@@ -1,0 +1,36 @@
+steps:
+  - name: build-web
+    image: woodpeckerci/plugin-docker-buildx:6
+    settings:
+      registry: ghcr.io
+      repo: ghcr.io/4l3j0ok/torneo-bt3-web
+      username: 4l3j0Ok
+      password:
+        from_secret: github_token
+      tags:
+        - latest
+        - ${CI_COMMIT_TAG}
+      dockerfile: apps/web/Dockerfile
+      context: .
+      platforms: linux/amd64
+
+  - name: build-api
+    image: woodpeckerci/plugin-docker-buildx:6
+    settings:
+      registry: ghcr.io
+      repo: ghcr.io/4l3j0ok/torneo-bt3-api
+      username: 4l3j0Ok
+      password:
+        from_secret: github_token
+      tags:
+        - latest
+        - ${CI_COMMIT_TAG}
+      dockerfile: apps/api/Dockerfile
+      context: apps/api
+      platforms: linux/amd64
+
+when:
+  event:
+    - tag
+  branch:
+    - main
