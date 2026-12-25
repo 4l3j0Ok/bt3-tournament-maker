@@ -1,3 +1,9 @@
+## [1.3.3](https://github.com/[secure]/bt3-tournament-maker/compare/1.3.2...1.3.3) (2026-12-25)
+
+### Bug Fixes
+
+* corregir tamaño de descarga ([e1b0999](https://github.com/[secure]/bt3-tournament-maker/commit/e1b0999ac02e65a4140166eddc6e656ea5604389))
+
 ## [1.3.2](https://github.com/[secure]/bt3-tournament-maker/compare/1.3.1...1.3.2) (2026-12-25)
 
 ### Bug Fixes
