@@ -1,3 +1,9 @@
+## [1.3.2](https://github.com/[secure]/bt3-tournament-maker/compare/1.3.1...1.3.2) (2026-12-25)
+
+### Bug Fixes
+
+* simplificar instrucciones de descarga ([62a30b4](https://github.com/[secure]/bt3-tournament-maker/commit/62a30b4d2bbfeaadf8b68d9f56eeab01e8880d70))
+
 ## [1.3.1](https://github.com/[secure]/bt3-tournament-maker/compare/1.3.0...1.3.1) (2026-12-25)
 
 ### Bug Fixes
