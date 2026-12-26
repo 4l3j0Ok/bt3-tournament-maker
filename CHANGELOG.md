@@ -1,3 +1,9 @@
+# [1.4.0](https://github.com/[secure]/bt3-tournament-maker/compare/1.3.3...1.4.0) (2026-12-26)
+
+### Features
+
+* solicitudes de inscripción revisadas desde el panel ([a877cad](https://github.com/[secure]/bt3-tournament-maker/commit/a877cad9326762a1ff6bdfad317301204e6a038c))
+
 ## [1.3.3](https://github.com/[secure]/bt3-tournament-maker/compare/1.3.2...1.3.3) (2026-12-25)
 
 ### Bug Fixes
