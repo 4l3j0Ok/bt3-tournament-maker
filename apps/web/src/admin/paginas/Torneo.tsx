@@ -9,6 +9,7 @@ import Inscritos from "./torneo/Inscritos";
 import Partidos from "./torneo/Partidos";
 import Compartir from "./torneo/Compartir";
 import Invitaciones from "./torneo/Invitaciones";
+import Solicitudes from "./torneo/Solicitudes";
 
 export function useTorneo(id: number) {
   return useQuery({ queryKey: ["torneo", id], queryFn: () => get<TorneoAdmin>(`/torneos/${id}`) });
@@ -132,6 +133,7 @@ export default function Torneo() {
     ["inscritos", "Inscritos", t.inscripciones.length],
     ["partidos", "Partidos", c.invalidos.length || undefined],
     ["invitaciones", "Invitaciones"],
+    ["solicitudes", "Solicitudes"],
     ["compartir", "Compartir"],
   ];
 
@@ -201,6 +203,7 @@ export default function Torneo() {
         <Route path="inscritos" element={<Inscritos t={t} />} />
         <Route path="partidos" element={<Partidos t={t} />} />
         <Route path="invitaciones" element={<Invitaciones t={t} />} />
+        <Route path="solicitudes" element={<Solicitudes t={t} />} />
         <Route path="compartir" element={<Compartir t={t} />} />
       </Routes>
     </div>

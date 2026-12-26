@@ -9,6 +9,7 @@ from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import PlainTextResponse
 from sqlalchemy import select
 
+from .. import media
 from ..config import ajustes
 from ..esquemas import (
     EstadoPublico,
@@ -20,7 +21,7 @@ from ..esquemas import (
     TorneoResumen,
     Version,
 )
-from ..modelos import Torneo
+from ..modelos import Personaje, Solicitud, Torneo
 from ..seguridad import limite_invitaciones
 from ..servicios import estado as svc
 from ..servicios import invitaciones as invs
@@ -31,6 +32,65 @@ from ..servicios.comun import sitio as sitio_actual
 from .dependencias import DB, host_de, ip_de
 
 router = APIRouter(prefix="/public", tags=["publico"])
+
+
+@router.get("/torneos/{slug}/formulario")
+def formulario_solicitud(slug: str, db: DB):
+    t, _ = _torneo(db, slug, None)
+    if t.estado != "inscripciones" or invs.cierre_de(t):
+        raise HTTPException(status_code=409, detail="Las inscripciones no están abiertas.")
+    personajes = db.scalars(
+        select(Personaje).where(Personaje.activo.is_(True)).order_by(Personaje.nombre)
+    ).unique()
+    return {"titulo": t.titulo, "personajes": [{"id": p.id, "nombre": p.nombre} for p in personajes]}
+
+
+@router.post("/torneos/{slug}/solicitudes", status_code=201)
+async def crear_solicitud(
+    slug: str,
+    request: Request,
+    db: DB,
+    apodo: Annotated[str, Form(max_length=60)],
+    contacto: Annotated[str, Form(max_length=120)],
+    origen: Annotated[str, Form(max_length=600)],
+    personaje_id: Annotated[int | None, Form()] = None,
+    bio: Annotated[str | None, Form(max_length=600)] = None,
+    foto: Annotated[UploadFile | None, File()] = None,
+):
+    t, _ = _torneo(db, slug, None)
+    if t.estado != "inscripciones" or invs.cierre_de(t):
+        raise HTTPException(status_code=409, detail="Las inscripciones no están abiertas.")
+    clave = f"solicitud:{ip_de(request)}"
+    espera = limite_invitaciones.espera(clave)
+    if espera:
+        raise HTTPException(status_code=429, detail="Demasiados envíos. Inténtalo más tarde.")
+    if not apodo.strip() or not contacto.strip() or not origen.strip():
+        raise HTTPException(status_code=422, detail="Completa el apodo, contacto y cómo conociste el torneo.")
+    if personaje_id is None:
+        raise HTTPException(status_code=422, detail="Elige un personaje para la presentación.")
+    personaje = db.get(Personaje, personaje_id)
+    if not personaje or not personaje.activo:
+        raise HTTPException(status_code=422, detail="Ese personaje no está disponible.")
+    imagen = None
+    if foto and foto.filename:
+        datos = await foto.read(ajustes().max_subida_mb * 1024 * 1024 + 1)
+        try:
+            imagen = media.procesar(db, datos, "jugador", nombre=foto.filename)
+        except media.ErrorImagen as e:
+            raise HTTPException(status_code=422, detail=str(e)) from e
+    solicitud = Solicitud(
+        torneo_id=t.id,
+        apodo=apodo.strip(),
+        contacto=contacto.strip(),
+        origen=origen.strip(),
+        personaje_id=personaje_id,
+        bio=(bio or "").strip() or None,
+        foto_id=imagen.id if imagen else None,
+    )
+    db.add(solicitud)
+    db.commit()
+    limite_invitaciones.fallo(clave)
+    return {"estado": "pendiente"}
 
 
 def _torneo(db: DB, slug: str, previa: str | None) -> tuple[Torneo, bool]:

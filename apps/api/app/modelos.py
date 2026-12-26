@@ -132,6 +132,22 @@ class Inscripcion(Base):
     __table_args__ = (UniqueConstraint("torneo_id", "jugador_id", name="uq_inscripcion"),)
 
 
+class Solicitud(Base):
+    __tablename__ = "solicitud"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    torneo_id: Mapped[int] = mapped_column(ForeignKey("torneo.id", ondelete="CASCADE"), index=True)
+    apodo: Mapped[str] = mapped_column(String(60))
+    contacto: Mapped[str] = mapped_column(String(120))
+    origen: Mapped[str] = mapped_column(String(600))
+    bio: Mapped[str | None] = mapped_column(Text)
+    personaje_id: Mapped[int | None] = mapped_column(ForeignKey("personaje.id", ondelete="SET NULL"))
+    foto_id: Mapped[int | None] = mapped_column(ForeignKey("media.id", ondelete="SET NULL"))
+    estado: Mapped[str] = mapped_column(String(20), default="pendiente")
+    creada: Mapped[datetime] = mapped_column(default=ahora)
+    personaje: Mapped[Personaje | None] = relationship(lazy="joined")
+    foto: Mapped[Media | None] = relationship(lazy="joined")
+
+
 class Etapa(Base):
     __tablename__ = "etapa"
     id: Mapped[int] = mapped_column(primary_key=True)

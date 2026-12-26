@@ -1,0 +1,68 @@
+---
+import Layout from "../../../layouts/Layout.astro";
+import { api, ErrorApi } from "../../../lib/servidor";
+
+const slug = Astro.params.slug ?? "";
+Astro.response.headers.set("Cache-Control", "no-store");
+let datos: { titulo: string; personajes: { id: number; nombre: string }[] } | null = null;
+try {
+  datos = await api(`/api/public/torneos/${encodeURIComponent(slug)}/formulario`);
+} catch (e) {
+  if (e instanceof ErrorApi && e.estado === 404) return Astro.rewrite("/404");
+  Astro.response.status = e instanceof ErrorApi && e.estado === 409 ? 409 : 503;
+}
+---
+<Layout titulo="Solicitar inscripción" descripcion="Solicita un lugar en el torneo.">
+  <main class="solicitud container">
+    <a href={`/torneos/${encodeURIComponent(slug)}`}>Volver al torneo</a>
+    {datos ? <>
+      <h1 class="display">Solicitar inscripción</h1>
+      <p>{datos.titulo}</p>
+      <p>Tu solicitud queda pendiente de revisión. Todavía no estás inscrito ni tienes un lugar reservado. El organizador te avisará si te confirma.</p>
+      <form id="solicitud" data-slug={slug}>
+        <label>Apodo <small>Así aparecerás en el torneo si te confirman.</small><input name="apodo" maxlength="60" required autocomplete="nickname" /></label>
+        <label>WhatsApp o Instagram <small>Escribe tu número con código de país o tu usuario de Instagram. El organizador lo usará para avisarte si te confirma; no se publica.</small><input name="contacto" maxlength="120" required /></label>
+        <label>¿Cómo conociste el torneo? <small>Cuéntanos dónde lo viste o quién te habló de él.</small><textarea name="origen" maxlength="600" required rows="3"></textarea></label>
+        <label>Personaje para la presentación <small>Es el personaje con el que aparecerás en la presentación del torneo. Para jugar podrás elegir a quien quieras.</small><select name="personaje_id" required><option value="" disabled selected>Elige un personaje</option>{datos.personajes.map(p => <option value={p.id}>{p.nombre}</option>)}</select></label>
+        <label>Foto de perfil (opcional) <small>Se usará en tu perfil público si te confirman.</small><input type="file" name="foto" accept="image/jpeg,image/png,image/webp,image/avif,image/gif" /></label>
+        <label>Sobre ti (opcional) <small>Una breve presentación para tu perfil público si te confirman.</small><textarea name="bio" rows="3" maxlength="600"></textarea></label>
+        <p id="error" role="alert" hidden></p>
+        <button class="btn btn--primary" type="submit">Enviar solicitud</button>
+      </form>
+      <div id="enviada" role="status" hidden><h2>Solicitud enviada</h2><p>Queda pendiente de confirmación. El organizador revisará tus datos y se comunicará contigo. Aún no estás inscrito.</p></div>
+    </> : <><h1>Inscripciones no disponibles</h1><p>Las inscripciones están cerradas o no se pudieron cargar. Vuelve a intentarlo más tarde.</p></>}
+  </main>
+</Layout>
+<script>
+  const form = document.querySelector<HTMLFormElement>("#solicitud");
+  form?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const boton = form.querySelector<HTMLButtonElement>("button")!;
+    const error = document.querySelector<HTMLElement>("#error")!;
+    boton.disabled = true;
+    error.hidden = true;
+    try {
+      const cuerpo = new FormData(form);
+      const respuesta = await fetch(`/api/public/torneos/${encodeURIComponent(form.dataset.slug ?? "")}/solicitudes`, { method: "POST", body: cuerpo });
+      if (!respuesta.ok) {
+        const datos = await respuesta.json();
+        throw new Error(typeof datos.detail === "string" ? datos.detail : "Revisa los datos e inténtalo de nuevo.");
+      }
+      form.hidden = true;
+      document.querySelector<HTMLElement>("#enviada")!.hidden = false;
+    } catch (e) {
+      error.textContent = e instanceof Error ? e.message : "No se pudo enviar la solicitud.";
+      error.hidden = false;
+    } finally { boton.disabled = false; }
+  });
+</script>
+<style>
+  .solicitud { max-width: 720px; padding-block: 3rem 6rem; }
+  h1 { margin-top: 2rem; }
+  form { display: grid; gap: 1.5rem; margin-top: 2rem; }
+  label { display: grid; gap: .4rem; font-weight: 700; }
+  small { font-weight: 400; line-height: 1.5; }
+  input, select, textarea { width: 100%; padding: .8rem; background: #172035; color: white; border: 1px solid #66748a; border-radius: .3rem; font: inherit; }
+  button { justify-self: start; }
+  #error { color: #ffaaa0; }
+</style>

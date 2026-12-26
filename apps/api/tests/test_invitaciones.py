@@ -40,6 +40,7 @@ def _ver(admin, inv: dict, **cabeceras) -> dict:
 
 
 def _aceptar(admin, inv: dict, foto: bytes | None = None, **campos):
+    campos.setdefault("personaje_id", _personaje(admin, "Goku"))
     datos = {k: str(v) for k, v in campos.items() if v is not None}
     archivos = {"foto": ("foto.png", foto, "image/png")} if foto else None
     return admin.post(f"/api/public/invitaciones/{inv['token']}/aceptar", data=datos, files=archivos)
@@ -138,6 +139,15 @@ def test_una_sola_invitacion_vigente_por_persona(admin):
     )
     r = admin.post(url, json={"destinatario": "Ya Inscrito", "organizador": "Alejo"})
     assert r.status_code == 409 and "ya está inscrito" in r.json()["detail"]
+
+
+def test_invitacion_exige_personaje(admin):
+    t = _torneo(admin)
+    inv = _invitar(admin, t, "Sin personaje")
+    r = _aceptar(admin, inv, apodo="Sin personaje", personaje_id=None)
+    assert r.status_code == 422
+    assert _ver(admin, inv)["respuesta"] == "pendiente"
+    assert _inscritos(admin, t) == []
 
 
 def test_confirmar_una_persona_nueva(admin):
@@ -350,12 +360,14 @@ def test_quitar_al_inscrito_permite_reabrir_sin_duplicar_jugador(admin):
 def test_confirmaciones_simultaneas_inscriben_una_sola_vez(app, admin):
     t = _torneo(admin, titulo="Carrera")
     inv = _invitar(admin, t, "Doble Clic")
+    personaje = _personaje(admin, "Goku")
 
     def intento(n: int) -> int:
         # Sin «with»: no vuelve a ejecutar el arranque de la aplicación (migraciones) en cada hilo.
         c = TestClient(app, base_url="http://publico.local")
         return c.post(
-            f"/api/public/invitaciones/{inv['token']}/aceptar", json={"apodo": "Doble Clic"}
+            f"/api/public/invitaciones/{inv['token']}/aceptar",
+            data={"apodo": "Doble Clic", "personaje_id": str(personaje)},
         ).status_code
 
     with ThreadPoolExecutor(max_workers=8) as pool:

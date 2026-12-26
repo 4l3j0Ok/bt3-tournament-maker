@@ -155,7 +155,7 @@ const descripcion = t && inv
 
                   {
                     !inv.cierre && (
-                      <form class="form" data-form="aceptar" hidden novalidate>
+                      <form class="form" data-form="aceptar" hidden>
                         {inv.apodo_fijo ? (
                           <p class="form__fijo">Te inscribimos como <b>{inv.apodo_fijo}</b>.</p>
                         ) : (
@@ -164,15 +164,12 @@ const descripcion = t && inv
                             <input name="apodo" value={inv.destinatario} maxlength="60" required autocomplete="nickname" />
                           </label>
                         )}
+                        <p class="resp__nota">El personaje que elijas aparecerá en la presentación del torneo. Para jugar podrás elegir a quien quieras.</p>
                         <fieldset class="campo personajes">
-                          <legend>Elige tu personaje (opcional)</legend>
-                          <label class="personaje personaje--nada">
-                            <input type="radio" name="personaje" value="" checked />
-                            <span>Decidir después</span>
-                          </label>
+                          <legend>Elige tu personaje para la presentación</legend>
                           {inv.personajes.map((p) => (
                             <label class="personaje">
-                              <input type="radio" name="personaje" value={String(p.id)} />
+                              <input type="radio" name="personaje" value={String(p.id)} required />
                               {p.imagen ? <img src={p.imagen.miniatura} alt="" loading="lazy" width="60" height="90" /> : <span class="personaje__vacio"></span>}
                               <span>{p.nombre}</span>
                             </label>

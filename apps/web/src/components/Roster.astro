@@ -127,7 +127,7 @@ function filaCombate(partido: Partido, id: number) {
             <div class="tarjeta tarjeta--libre">
               <span class="tarjeta__mas display">+</span>
               <strong class="display">Cupo libre</strong>
-              {torneo.inscripcion_url ? <a class="btn btn--primary" href={torneo.inscripcion_url} rel="noopener">{torneo.textos.boton_inscripcion}</a> : <span>Pregunta al organizador</span>}
+              {torneo.estado === "inscripciones" ? <a class="btn btn--primary" href={`/torneos/${torneo.slug}/inscripcion`}>Solicitar inscripción</a> : <span>Inscripciones cerradas</span>}
             </div>
           </li>
         ))

@@ -4,6 +4,40 @@
  */
 
 export interface paths {
+    "/api/public/torneos/{slug}/formulario": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Formulario Solicitud */
+        get: operations["formulario_solicitud_api_public_torneos__slug__formulario_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/torneos/{slug}/solicitudes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Crear Solicitud */
+        post: operations["crear_solicitud_api_public_torneos__slug__solicitudes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/sitio": {
         parameters: {
             query?: never;
@@ -389,6 +423,40 @@ export interface paths {
         put?: never;
         /** Totp Desactivar */
         post: operations["totp_desactivar_api_admin_auth_totp_desactivar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/torneos/{torneo_id}/solicitudes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Solicitudes */
+        get: operations["solicitudes_api_admin_torneos__torneo_id__solicitudes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/solicitudes/{solicitud_id}/{decision}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decidir Solicitud */
+        post: operations["decidir_solicitud_api_admin_solicitudes__solicitud_id___decision__post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1280,6 +1348,21 @@ export interface components {
         Body_aceptar_invitacion_api_public_invitaciones__token__aceptar_post: {
             /** Apodo */
             apodo?: string | null;
+            /** Personaje Id */
+            personaje_id?: number | null;
+            /** Bio */
+            bio?: string | null;
+            /** Foto */
+            foto?: string | null;
+        };
+        /** Body_crear_solicitud_api_public_torneos__slug__solicitudes_post */
+        Body_crear_solicitud_api_public_torneos__slug__solicitudes_post: {
+            /** Apodo */
+            apodo: string;
+            /** Contacto */
+            contacto: string;
+            /** Origen */
+            origen: string;
             /** Personaje Id */
             personaje_id?: number | null;
             /** Bio */
@@ -2799,6 +2882,72 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    formulario_solicitud_api_public_torneos__slug__formulario_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    crear_solicitud_api_public_torneos__slug__solicitudes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_crear_solicitud_api_public_torneos__slug__solicitudes_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     sitio_api_public_sitio_get: {
         parameters: {
             query?: never;
@@ -3400,6 +3549,69 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    solicitudes_api_admin_torneos__torneo_id__solicitudes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                torneo_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decidir_solicitud_api_admin_solicitudes__solicitud_id___decision__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                solicitud_id: number;
+                decision: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
             };
             /** @description Validation Error */
             422: {

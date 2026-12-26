@@ -113,9 +113,9 @@ if (torneo.fecha_inicio) {
         {destino && <a class="btn btn--primary" href={destino[0] === "#" ? destino : `#${destino}`}>{e.etapas.length ? "Ver el cuadro" : "Ver inscritos"}</a>}
         {torneo.secciones.inscritos && <a class="btn" href="#inscritos">Ver inscritos</a>}
         {
-          torneo.inscripcion_url && hayLibres && (
-            <a class="btn" href={torneo.inscripcion_url} rel="noopener">
-              {torneo.textos.boton_inscripcion}
+          torneo.estado === "inscripciones" && hayLibres && (
+            <a class="btn" href={`/torneos/${torneo.slug}/inscripcion`}>
+              Solicitar inscripción
             </a>
           )
         }

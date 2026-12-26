@@ -342,10 +342,11 @@ def aceptar(
         cierre = cierre_de(t)
         if cierre:
             raise Conflicto(cierre)
-        if personaje_id is not None:
-            personaje = db.get(Personaje, personaje_id)
-            if personaje is None or not personaje.activo:
-                raise Invalido("Ese personaje no está disponible.")
+        if personaje_id is None:
+            raise Invalido("Elige un personaje para la presentación.")
+        personaje = db.get(Personaje, personaje_id)
+        if personaje is None or not personaje.activo:
+            raise Invalido("Ese personaje no está disponible.")
         imagen = None
         if foto:
             try:

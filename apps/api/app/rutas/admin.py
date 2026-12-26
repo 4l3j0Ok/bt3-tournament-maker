@@ -8,7 +8,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import ValidationError
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 from .. import media
 from ..config import ajustes
@@ -59,7 +59,7 @@ from ..esquemas import (
     TorneoFila,
     TorneoNuevo,
 )
-from ..modelos import Ajuste, Auditoria, Etapa, Inscripcion, Invitacion, Jugador, Personaje, Torneo
+from ..modelos import Ajuste, Auditoria, Etapa, Inscripcion, Invitacion, Jugador, Personaje, Solicitud, Torneo
 from ..motor import PLANTILLAS, validar_config
 from ..servicios import estado as svc
 from ..servicios import estructura, jugadores, mensajes, partidos, respaldos, torneos
@@ -80,6 +80,66 @@ from ..servicios.comun import sitio as sitio_actual
 from .dependencias import DB, Yo, host_de
 
 router = APIRouter(tags=["admin"])
+
+
+def _solicitud_dict(s: Solicitud) -> dict:
+    return {
+        "id": s.id,
+        "apodo": s.apodo,
+        "contacto": s.contacto,
+        "origen": s.origen,
+        "bio": s.bio,
+        "personaje": s.personaje.nombre if s.personaje else None,
+        "foto": media.imagen(s.foto),
+        "estado": s.estado,
+        "creada": s.creada,
+    }
+
+
+@router.get("/torneos/{torneo_id}/solicitudes")
+def solicitudes(torneo_id: int, db: DB):
+    cargar_torneo(db, torneo_id)
+    return [
+        _solicitud_dict(s)
+        for s in db.scalars(
+            select(Solicitud).where(Solicitud.torneo_id == torneo_id).order_by(Solicitud.id.desc())
+        ).unique()
+    ]
+
+
+@router.post("/solicitudes/{solicitud_id}/{decision}")
+def decidir_solicitud(solicitud_id: int, decision: str, db: DB, yo: Yo):
+    if decision not in ("confirmar", "rechazar"):
+        raise HTTPException(status_code=404, detail="Acción no encontrada.")
+    s = db.get(Solicitud, solicitud_id)
+    if not s:
+        raise NoEncontrado("Solicitud")
+    estado = "confirmada" if decision == "confirmar" else "rechazada"
+    resultado = db.execute(
+        update(Solicitud)
+        .where(Solicitud.id == solicitud_id, Solicitud.estado == "pendiente")
+        .values(estado=estado)
+    )
+    if resultado.rowcount != 1:
+        raise Conflicto("Esta solicitud ya fue revisada.")
+    if decision == "confirmar":
+        t = cargar_torneo(db, s.torneo_id)
+        cierre = invs.cierre_de(t)
+        if cierre:
+            raise Conflicto(cierre)
+        if db.scalar(select(Jugador).where(func.lower(Jugador.apodo) == s.apodo.lower())):
+            raise Conflicto("Ese apodo ya existe en el catálogo. Revisa la solicitud antes de inscribir.")
+        if s.personaje_id is not None:
+            p = db.get(Personaje, s.personaje_id)
+            if not p or not p.activo:
+                raise Conflicto("El personaje elegido ya no está disponible.")
+        j = jugadores.crear_jugador(db, JugadorNuevo(apodo=s.apodo, bio=s.bio, personaje_id=s.personaje_id))
+        j.foto_id = s.foto_id
+        jugadores.inscribir(db, t.id, InscripcionNueva(jugador_id=j.id, personaje_id=s.personaje_id))
+    auditar(db, yo, f"solicitud_{estado}", "solicitud", s.id, s.apodo, s.torneo_id)
+    db.commit()
+    db.refresh(s)
+    return _solicitud_dict(s)
 
 
 # ── conversión ──────────────────────────────────────────────────────────────
